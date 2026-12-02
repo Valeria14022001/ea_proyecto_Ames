@@ -1,0 +1,37 @@
+
+```gitignore
+# Archivos de sesión e historial de R
+.Rhistory
+.RData
+.Ruserdata
+*.Rproj.user/
+
+# Entorno renv (se versiona renv.lock y renv/activate.R, se ignora la librería local)
+renv/library/
+renv/local/
+renv/cellar/
+renv/lock/
+renv/python/
+renv/staging/
+
+# Artefactos de compilación de Quarto / R Markdown / LaTeX
+*_files/
+*_cache/
+.quarto/
+*.log
+*.aux
+*.toc
+*.out
+*.synctex.gz
+
+# Datos crudos y archivos pesados locales (protección de tamaño y solo lectura)
+data/raw/*.csv
+data/raw/*.zip
+*.rds
+*.RData
+
+# Archivos del sistema operativo y editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
