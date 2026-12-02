@@ -1,5 +1,3 @@
-
-```gitignore
 # Archivos de sesión e historial de R
 .Rhistory
 .RData
@@ -14,7 +12,7 @@ renv/lock/
 renv/python/
 renv/staging/
 
-# Artefactos de compilación de Quarto / R Markdown / LaTeX
+# Artefactos temporales de compilación de R Markdown / Quarto / LaTeX
 *_files/
 *_cache/
 .quarto/
@@ -24,11 +22,10 @@ renv/staging/
 *.out
 *.synctex.gz
 
-# Datos crudos y archivos pesados locales (protección de tamaño y solo lectura)
+# Datos crudos y objetos binarios pesados locales (protección de tamaño y solo lectura)
 data/raw/*.csv
 data/raw/*.zip
 *.rds
-*.RData
 
 # Archivos del sistema operativo y editores
 .DS_Store
