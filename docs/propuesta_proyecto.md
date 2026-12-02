@@ -9,6 +9,9 @@ Determinar en qué medida las características estructurales, cualitativas y de 
 Construir, analizar y comparar modelos estadísticos de regresión lineal múltiple (OLS) y regularización (Ridge y Lasso) en R para explicar y predecir los precios de viviendas del conjunto Ames Housing, evaluando su capacidad de generalización, la influencia de las variables explicativas y las ventajas y limitaciones de cada enfoque.
 
 ### Objetivos Específicos
+
+**Se pretende primero desarrollar cada quién su parte en los archivos .R por separado, y posteriormente unificar todo en uno de los notebooks, ya sea el .Rmd o el .ipynb**
+
 1. Realizar un análisis exploratorio de datos (EDA) para identificar la estructura, calidad, valores faltantes y relaciones principales de las variables con `SalePrice`.
 2. Construir un modelo de regresión lineal múltiple (OLS) e interpretar sus coeficientes, supuestos de diagnóstico, multicolinealidad ($\text{VIF}$) y limitaciones inferenciales.
 3. Aplicar regresión Ridge ($L_2$) y Lasso ($L_1$) mediante validación cruzada de 5 particiones para estudiar los efectos de la penalización sobre la estabilidad de los coeficientes y la selección de variables.

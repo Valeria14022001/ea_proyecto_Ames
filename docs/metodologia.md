@@ -1,6 +1,7 @@
 # Metodología Estadística y Computacional en R
 
-Se articulan siete etapas secuenciales implementadas en **R**, garantizando reproducibilidad absoluta, ausencia de fuga de información (*data leakage*) y distinción rigurosa entre inferencia estadística y predicción.
+Se articulan siete etapas secuenciales implementadas en **R**, garantizando reproducibilidad absoluta, ausencia de fuga de información (*data leakage*) y distinción rigurosa entre inferencia estadística y predicción. 
+**Se pretende primero desarrollar cada quién su parte en los archivos .R por separado, y posteriormente unificar todo en uno de los notebooks, ya sea el .Rmd o el .ipynb**
 
 ## Etapa 1. Comprensión y Exploración de Datos (`R/01_eda.R`)
 - **Inspección estructural:** Verificación de dimensiones de `train.csv` ($2,197 \times 82$), `test.csv` ($733 \times 81$) y `target.csv` ($733 \times 2$).
