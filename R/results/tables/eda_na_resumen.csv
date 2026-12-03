@@ -1,0 +1,80 @@
+variable,grupo_diccionario,tipo_r,tipo_na_interpretacion,n_na,pct_na
+Pool QC,B_Calidad_Condicion,character,Ausencia / sin característica (revisar en receta),2185,99.45
+Misc Feature,D_Ubicacion_Tipologia_Construccion,character,Ausencia / sin característica (revisar en receta),2117,96.36
+Alley,D_Ubicacion_Tipologia_Construccion,character,Ausencia / sin característica (revisar en receta),2054,93.49
+Fence,B_Calidad_Condicion,character,Ausencia / sin característica (revisar en receta),1778,80.93
+Fireplace Qu,B_Calidad_Condicion,character,Ausencia / sin característica (revisar en receta),1066,48.52
+Lot Frontage,A_Superficie_Dimensiones,numeric,Faltante real / por auditar,362,16.48
+Garage Cond,B_Calidad_Condicion,character,Ausencia / sin característica (revisar en receta),122,5.55
+Garage Finish,B_Calidad_Condicion,character,Ausencia / sin característica (revisar en receta),122,5.55
+Garage Qual,B_Calidad_Condicion,character,Ausencia / sin característica (revisar en receta),122,5.55
+Garage Yr Blt,C_Capacidad_Conteos_Antiguedad,numeric,Ausencia / sin característica (revisar en receta),122,5.55
+Garage Type,D_Ubicacion_Tipologia_Construccion,character,Ausencia / sin característica (revisar en receta),120,5.46
+Bsmt Exposure,B_Calidad_Condicion,character,Ausencia / sin característica (revisar en receta),69,3.14
+BsmtFin Type 2,B_Calidad_Condicion,character,Ausencia / sin característica (revisar en receta),68,3.1
+Bsmt Cond,B_Calidad_Condicion,character,Ausencia / sin característica (revisar en receta),67,3.05
+Bsmt Qual,B_Calidad_Condicion,character,Ausencia / sin característica (revisar en receta),67,3.05
+BsmtFin Type 1,B_Calidad_Condicion,character,Ausencia / sin característica (revisar en receta),67,3.05
+Mas Vnr Area,A_Superficie_Dimensiones,numeric,Faltante real / por auditar,22,1
+Mas Vnr Type,D_Ubicacion_Tipologia_Construccion,character,Ausencia / sin característica (revisar en receta),22,1
+Bsmt Full Bath,C_Capacidad_Conteos_Antiguedad,numeric,Faltante real / por auditar,1,0.05
+Bsmt Half Bath,C_Capacidad_Conteos_Antiguedad,numeric,Faltante real / por auditar,1,0.05
+Bsmt Unf SF,A_Superficie_Dimensiones,numeric,Faltante real / por auditar,1,0.05
+BsmtFin SF 1,A_Superficie_Dimensiones,numeric,Faltante real / por auditar,1,0.05
+BsmtFin SF 2,A_Superficie_Dimensiones,numeric,Faltante real / por auditar,1,0.05
+Electrical,D_Ubicacion_Tipologia_Construccion,character,Faltante real / por auditar,1,0.05
+Garage Area,A_Superficie_Dimensiones,numeric,Faltante real / por auditar,1,0.05
+Garage Cars,C_Capacidad_Conteos_Antiguedad,numeric,Faltante real / por auditar,1,0.05
+Total Bsmt SF,A_Superficie_Dimensiones,numeric,Faltante real / por auditar,1,0.05
+1st Flr SF,A_Superficie_Dimensiones,numeric,Faltante real / por auditar,0,0
+2nd Flr SF,A_Superficie_Dimensiones,numeric,Faltante real / por auditar,0,0
+3Ssn Porch,A_Superficie_Dimensiones,numeric,Faltante real / por auditar,0,0
+Bedroom AbvGr,C_Capacidad_Conteos_Antiguedad,numeric,Faltante real / por auditar,0,0
+Bldg Type,D_Ubicacion_Tipologia_Construccion,character,Faltante real / por auditar,0,0
+Central Air,D_Ubicacion_Tipologia_Construccion,character,Faltante real / por auditar,0,0
+Condition 1,D_Ubicacion_Tipologia_Construccion,character,Faltante real / por auditar,0,0
+Condition 2,D_Ubicacion_Tipologia_Construccion,character,Faltante real / por auditar,0,0
+Enclosed Porch,A_Superficie_Dimensiones,numeric,Faltante real / por auditar,0,0
+Exter Cond,B_Calidad_Condicion,character,Faltante real / por auditar,0,0
+Exter Qual,B_Calidad_Condicion,character,Faltante real / por auditar,0,0
+Exterior 1st,D_Ubicacion_Tipologia_Construccion,character,Faltante real / por auditar,0,0
+Exterior 2nd,D_Ubicacion_Tipologia_Construccion,character,Faltante real / por auditar,0,0
+Fireplaces,C_Capacidad_Conteos_Antiguedad,numeric,Faltante real / por auditar,0,0
+Foundation,D_Ubicacion_Tipologia_Construccion,character,Faltante real / por auditar,0,0
+Full Bath,C_Capacidad_Conteos_Antiguedad,numeric,Faltante real / por auditar,0,0
+Functional,B_Calidad_Condicion,character,Faltante real / por auditar,0,0
+Gr Liv Area,A_Superficie_Dimensiones,numeric,Faltante real / por auditar,0,0
+Half Bath,C_Capacidad_Conteos_Antiguedad,numeric,Faltante real / por auditar,0,0
+Heating,D_Ubicacion_Tipologia_Construccion,character,Faltante real / por auditar,0,0
+Heating QC,B_Calidad_Condicion,character,Faltante real / por auditar,0,0
+House Style,D_Ubicacion_Tipologia_Construccion,character,Faltante real / por auditar,0,0
+Kitchen AbvGr,C_Capacidad_Conteos_Antiguedad,numeric,Faltante real / por auditar,0,0
+Kitchen Qual,B_Calidad_Condicion,character,Faltante real / por auditar,0,0
+Land Contour,D_Ubicacion_Tipologia_Construccion,character,Faltante real / por auditar,0,0
+Land Slope,D_Ubicacion_Tipologia_Construccion,character,Faltante real / por auditar,0,0
+Lot Area,A_Superficie_Dimensiones,numeric,Faltante real / por auditar,0,0
+Lot Config,D_Ubicacion_Tipologia_Construccion,character,Faltante real / por auditar,0,0
+Lot Shape,D_Ubicacion_Tipologia_Construccion,character,Faltante real / por auditar,0,0
+Low Qual Fin SF,A_Superficie_Dimensiones,numeric,Faltante real / por auditar,0,0
+MS SubClass,D_Ubicacion_Tipologia_Construccion,numeric,Faltante real / por auditar,0,0
+MS Zoning,D_Ubicacion_Tipologia_Construccion,character,Faltante real / por auditar,0,0
+Misc Val,A_Superficie_Dimensiones,numeric,Faltante real / por auditar,0,0
+Mo Sold,C_Capacidad_Conteos_Antiguedad,numeric,Faltante real / por auditar,0,0
+Neighborhood,D_Ubicacion_Tipologia_Construccion,character,Faltante real / por auditar,0,0
+Open Porch SF,A_Superficie_Dimensiones,numeric,Faltante real / por auditar,0,0
+Overall Cond,B_Calidad_Condicion,numeric,Faltante real / por auditar,0,0
+Overall Qual,B_Calidad_Condicion,numeric,Faltante real / por auditar,0,0
+Paved Drive,B_Calidad_Condicion,character,Faltante real / por auditar,0,0
+Pool Area,A_Superficie_Dimensiones,numeric,Faltante real / por auditar,0,0
+Roof Matl,D_Ubicacion_Tipologia_Construccion,character,Faltante real / por auditar,0,0
+Roof Style,D_Ubicacion_Tipologia_Construccion,character,Faltante real / por auditar,0,0
+Sale Condition,D_Ubicacion_Tipologia_Construccion,character,Faltante real / por auditar,0,0
+Sale Type,D_Ubicacion_Tipologia_Construccion,character,Faltante real / por auditar,0,0
+Screen Porch,A_Superficie_Dimensiones,numeric,Faltante real / por auditar,0,0
+Street,D_Ubicacion_Tipologia_Construccion,character,Faltante real / por auditar,0,0
+TotRms AbvGrd,C_Capacidad_Conteos_Antiguedad,numeric,Faltante real / por auditar,0,0
+Utilities,D_Ubicacion_Tipologia_Construccion,character,Faltante real / por auditar,0,0
+Wood Deck SF,A_Superficie_Dimensiones,numeric,Faltante real / por auditar,0,0
+Year Built,C_Capacidad_Conteos_Antiguedad,numeric,Faltante real / por auditar,0,0
+Year Remod/Add,C_Capacidad_Conteos_Antiguedad,numeric,Faltante real / por auditar,0,0
+Yr Sold,C_Capacidad_Conteos_Antiguedad,numeric,Faltante real / por auditar,0,0
