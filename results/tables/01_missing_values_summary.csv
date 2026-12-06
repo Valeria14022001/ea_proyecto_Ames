@@ -1,0 +1,83 @@
+variable,role,r_type,n_na_train,pct_na_train,n_na_test,na_type
+Pool QC,predictor,character,2185,99.45,732,estructural (no tiene la característica)
+Misc Feature,predictor,character,2117,96.36,707,estructural (no tiene la característica)
+Alley,predictor,character,2054,93.49,678,estructural (no tiene la característica)
+Fence,predictor,character,1778,80.93,580,estructural (no tiene la característica)
+Fireplace Qu,predictor,character,1066,48.52,356,estructural (no tiene la característica)
+Lot Frontage,predictor,numeric,362,16.48,128,faltante real (se imputa)
+Garage Cond,predictor,character,122,5.55,37,estructural (no tiene la característica)
+Garage Finish,predictor,character,122,5.55,37,estructural (no tiene la característica)
+Garage Qual,predictor,character,122,5.55,37,estructural (no tiene la característica)
+Garage Yr Blt,predictor,numeric,122,5.55,37,estructural (no tiene la característica)
+Garage Type,predictor,character,120,5.46,37,estructural (no tiene la característica)
+Bsmt Exposure,predictor,character,69,3.14,14,estructural (no tiene la característica)
+BsmtFin Type 2,predictor,character,68,3.1,13,estructural (no tiene la característica)
+Bsmt Cond,predictor,character,67,3.05,13,estructural (no tiene la característica)
+Bsmt Qual,predictor,character,67,3.05,13,estructural (no tiene la característica)
+BsmtFin Type 1,predictor,character,67,3.05,13,estructural (no tiene la característica)
+Mas Vnr Area,predictor,numeric,22,1,1,estructural (no tiene la característica)
+Mas Vnr Type,predictor,character,22,1,1,estructural (no tiene la característica)
+Bsmt Full Bath,predictor,numeric,1,0.05,1,estructural (no tiene la característica)
+Bsmt Half Bath,predictor,numeric,1,0.05,1,estructural (no tiene la característica)
+Bsmt Unf SF,predictor,numeric,1,0.05,0,estructural (no tiene la característica)
+BsmtFin SF 1,predictor,numeric,1,0.05,0,estructural (no tiene la característica)
+BsmtFin SF 2,predictor,numeric,1,0.05,0,estructural (no tiene la característica)
+Electrical,predictor,character,1,0.05,0,faltante real (se imputa)
+Garage Area,predictor,numeric,1,0.05,0,estructural (no tiene la característica)
+Garage Cars,predictor,numeric,1,0.05,0,estructural (no tiene la característica)
+Total Bsmt SF,predictor,numeric,1,0.05,0,estructural (no tiene la característica)
+1st Flr SF,predictor,numeric,0,0,0,sin NA
+2nd Flr SF,predictor,numeric,0,0,0,sin NA
+3Ssn Porch,predictor,numeric,0,0,0,sin NA
+Bedroom AbvGr,predictor,numeric,0,0,0,sin NA
+Bldg Type,predictor,character,0,0,0,sin NA
+Central Air,predictor,character,0,0,0,sin NA
+Condition 1,predictor,character,0,0,0,sin NA
+Condition 2,predictor,character,0,0,0,sin NA
+Enclosed Porch,predictor,numeric,0,0,0,sin NA
+Exter Cond,predictor,character,0,0,0,sin NA
+Exter Qual,predictor,character,0,0,0,sin NA
+Exterior 1st,predictor,character,0,0,0,sin NA
+Exterior 2nd,predictor,character,0,0,0,sin NA
+Fireplaces,predictor,numeric,0,0,0,sin NA
+Foundation,predictor,character,0,0,0,sin NA
+Full Bath,predictor,numeric,0,0,0,sin NA
+Functional,predictor,character,0,0,0,sin NA
+Gr Liv Area,predictor,numeric,0,0,0,sin NA
+Half Bath,predictor,numeric,0,0,0,sin NA
+Heating,predictor,character,0,0,0,sin NA
+Heating QC,predictor,character,0,0,0,sin NA
+House Style,predictor,character,0,0,0,sin NA
+Kitchen AbvGr,predictor,numeric,0,0,0,sin NA
+Kitchen Qual,predictor,character,0,0,0,sin NA
+Land Contour,predictor,character,0,0,0,sin NA
+Land Slope,predictor,character,0,0,0,sin NA
+Lot Area,predictor,numeric,0,0,0,sin NA
+Lot Config,predictor,character,0,0,0,sin NA
+Lot Shape,predictor,character,0,0,0,sin NA
+Low Qual Fin SF,predictor,numeric,0,0,0,sin NA
+MS SubClass,predictor,numeric,0,0,0,sin NA
+MS Zoning,predictor,character,0,0,0,sin NA
+Misc Val,predictor,numeric,0,0,0,sin NA
+Mo Sold,predictor,numeric,0,0,0,sin NA
+Neighborhood,predictor,character,0,0,0,sin NA
+Open Porch SF,predictor,numeric,0,0,0,sin NA
+Order,id,numeric,0,0,0,sin NA
+Overall Cond,predictor,numeric,0,0,0,sin NA
+Overall Qual,predictor,numeric,0,0,0,sin NA
+PID,id,numeric,0,0,0,sin NA
+Paved Drive,predictor,character,0,0,0,sin NA
+Pool Area,predictor,numeric,0,0,0,sin NA
+Roof Matl,predictor,character,0,0,0,sin NA
+Roof Style,predictor,character,0,0,0,sin NA
+Sale Condition,predictor,character,0,0,0,sin NA
+Sale Type,predictor,character,0,0,0,sin NA
+SalePrice,target,numeric,0,0,NA,sin NA
+Screen Porch,predictor,numeric,0,0,0,sin NA
+Street,predictor,character,0,0,0,sin NA
+TotRms AbvGrd,predictor,numeric,0,0,0,sin NA
+Utilities,predictor,character,0,0,0,sin NA
+Wood Deck SF,predictor,numeric,0,0,0,sin NA
+Year Built,predictor,numeric,0,0,0,sin NA
+Year Remod/Add,predictor,numeric,0,0,0,sin NA
+Yr Sold,predictor,numeric,0,0,0,sin NA
