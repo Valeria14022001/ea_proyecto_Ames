@@ -228,4 +228,4 @@ Buen seguimiento en el rango central; las casas de más de 400,000 USD tienden a
 
 - Precio en dólares, sin transformación
 - Sin errores robustos ni remuestreo para medir estabilidad
-- $\lambda$ elegido con los mismos pliegues de evaluación: validación algo optimista
+- $\lambda$ se selecciona dentro de cada entrenamiento de la CV externa; falta medir estabilidad con remuestreo repetido

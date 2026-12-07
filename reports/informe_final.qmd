@@ -279,7 +279,7 @@ La matriz resultante tiene `r audit$n_predictors[1]` predictores. Se verifica de
 
 ## Esquema de validación
 
-Para la comparación se define en `R/05_evaluation.R` una partición de 5 pliegues estratificada por `SalePrice`, compartida por OLS, Ridge y Lasso. En cada pliegue la receta se reajusta únicamente con el subconjunto de análisis, se ajustan los modelos y se evalúan en el pliegue de validación; se reportan la media y la desviación estándar de MAE, RMSE y $R^2$ entre pliegues. Los valores de $\lambda_{\min}$ y $\lambda_{1se}$ se obtienen antes, con `cv.glmnet` (criterio de error cuadrático medio) sobre el entrenamiento preprocesado completo y los mismos pliegues.
+Para la comparación se define en `R/05_evaluation.R` una partición externa de 5 pliegues estratificada por `SalePrice`, compartida por OLS, Ridge y Lasso. En cada pliegue la receta se reajusta únicamente con el subconjunto de análisis, se ajustan los modelos y se evalúan en el pliegue de validación; se reportan la media y la desviación estándar de MAE, RMSE y $R^2$ entre pliegues. Para Ridge y Lasso, $\lambda_{\min}$ y $\lambda_{1se}$ se vuelven a seleccionar con `cv.glmnet` (error cuadrático medio) dentro del subconjunto de análisis de cada pliegue externo.
 
 ## Evaluación fuera de muestra
 
@@ -464,7 +464,7 @@ Aplicada a estos resultados, la regla 2 señala a Lasso ($\lambda_{\min}$) como 
 
 - La respuesta se modela en escala monetaria; la heterocedasticidad sugiere que una transformación logarítmica podría mejorar el ajuste en la cola alta, análisis fuera de alcance.
 - No se calcularon errores robustos, no se evaluó el efecto de excluir las observaciones influyentes y no se midió mediante remuestreo la estabilidad de los coeficientes ni de la selección de Lasso.
-- Los valores de $\lambda$ se eligen con `cv.glmnet` sobre el entrenamiento preprocesado completo, mientras que las métricas por pliegue reajustan la receta dentro de cada pliegue; además, $\lambda$ se elige con los mismos pliegues con los que se evalúa. Esto puede hacer ligeramente optimista la validación cruzada de Ridge y Lasso. La evaluación en prueba no está afectada.
+- La comparación por pliegues selecciona $\lambda$ dentro de cada subconjunto de análisis; por ello el pliegue exterior no interviene en esa selección. El modelo definitivo vuelve a seleccionar $\lambda$ con todo el entrenamiento antes de la evaluación en prueba. La estabilidad de esa elección no se cuantificó mediante remuestreo repetido.
 - Los resultados corresponden a una sola partición de 5 pliegues y a una semilla (2026). `R/03_ols.R` calcula además una validación cruzada propia de OLS con otra partición, cuyo RMSE medio es `r n0(mean(cv_ols$rmse))` USD, frente a `r n0(m_cv("OLS")$rmse_cv_mean)` USD en la partición común; esto muestra la sensibilidad a la partición. La comparación entre modelos usa solo la partición común.
 
 # Conclusiones

@@ -29,11 +29,11 @@ Se articulan siete etapas secuenciales implementadas en **R**, garantizando repr
 - **Disciplina inferencial:** Los coeficientes se interpretan como asociaciones condicionales dentro de la muestra; se documenta explícitamente el incumplimiento de homocedasticidad/normalidad en colas si ocurre.
 
 ## Etapa 4. Regularización Ridge y Lasso (`R/04_regularization.R`)
-- **Particiones de validación cruzada:** Se define un objeto fijo `folds <- rsample::vfold_cv(train_df, v = 5, strata = SalePrice)` compartido exactamente entre OLS, Ridge y Lasso.
+- **Particiones de validación cruzada:** Se usa una validación cruzada externa de 5 pliegues estratificada por `SalePrice` para comparar los modelos. En cada pliegue exterior, Ridge y Lasso seleccionan $\lambda$ mediante una validación interna aplicada solo al subconjunto de análisis.
 - **Modelos penalizados (`glmnet`):**
   - **Ridge ($\alpha = 0$):** Minimiza $\sum_{i=1}^n (y_i - \hat{y}_i)^2 + \lambda \sum_{j=1}^p \beta_j^2$, contrayendo coeficientes de variables colineales sin anularlos.
   - **Lasso ($\alpha = 1$):** Minimiza $\sum_{i=1}^n (y_i - \hat{y}_i)^2 + \lambda \sum_{j=1}^p |\beta_j|$, realizando contracción y selección automática de variables ($\hat{\beta}_j = 0$).
-- **Selección de $\lambda$:** Mediante `glmnet::cv.glmnet()` sobre el mismo esquema de 5 pliegues dentro de `train.csv`, registrando tanto $\lambda_{\min}$ (mínimo error CV) como $\lambda_{1\text{se}}$ (regla de un error estándar para mayor parsimonia).
+- **Selección de $\lambda$:** Mediante `glmnet::cv.glmnet()` dentro del subconjunto de análisis de cada pliegue exterior, registrando tanto $\lambda_{\min}$ (mínimo error CV) como $\lambda_{1\text{se}}$ (regla de un error estándar para mayor parsimonia). Para el único modelo final que se evalúa en prueba, se vuelve a seleccionar $\lambda$ usando todo `train.csv`.
 - **Nota estadística:** No se reportan $p$-valores clásicos para los coeficientes de Ridge y Lasso, dado que la penalización introduce sesgo deliberado y la selección post-regularización invalida la inferencia estándar.
 
 ## Etapa 5. Validación y Comparación (`R/05_evaluation.R`)

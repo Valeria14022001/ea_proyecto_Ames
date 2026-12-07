@@ -30,7 +30,9 @@ for (k in seq_along(cv_folds$splits)) {
   foldid[rsample::complement(cv_folds$splits[[k]])] <- k
 }
 
-# 2. Validación cruzada de 5 pliegues sin fuga (receta ajustada por pliegue)
+# 2. CV externa de 5 pliegues. En Ridge/Lasso, lambda se selecciona mediante
+# CV interna en cada subconjunto de análisis; así el pliegue externo permanece
+# ajeno a la selección del hiperparámetro.
 cv_by_fold <- purrr::map2_dfr(
   cv_folds$splits,
   cv_folds$id,
@@ -52,64 +54,35 @@ cv_by_fold <- purrr::map2_dfr(
     y_tr <- tr_k[[TARGET_COL]]
     y_va <- va_k[[TARGET_COL]]
 
-    fit_ols   <- stats::lm(SalePrice ~ ., data = tr_k |> dplyr::select(-dplyr::all_of(ID_COLS)))
-    fit_ridge <- glmnet::glmnet(x_tr, y_tr, alpha = 0, standardize = FALSE)
-    fit_lasso <- glmnet::glmnet(x_tr, y_tr, alpha = 1, standardize = FALSE)
+    fit_ols <- stats::lm(SalePrice ~ ., data = tr_k |> dplyr::select(-dplyr::all_of(ID_COLS)))
 
-    p_ols       <- suppressWarnings(as.numeric(stats::predict(fit_ols, newdata = va_k)))
-    p_ridge_min <- as.numeric(stats::predict(fit_ridge, newx = x_va, s = 10))
-    p_lasso_min <- as.numeric(stats::predict(fit_lasso, newx = x_va, s = 10))
+    fold_number <- as.integer(gsub("[^0-9]", "", fold_id))
+    set.seed(PROJECT_SEED + fold_number)
+    inner_folds <- rsample::vfold_cv(fold_train, v = 5, strata = dplyr::all_of(TARGET_COL))
+    inner_foldid <- integer(nrow(fold_train))
+    for (j in seq_along(inner_folds$splits)) {
+      inner_foldid[rsample::complement(inner_folds$splits[[j]])] <- j
+    }
 
-    dplyr::bind_rows(
-      calc_metrics_usd(y_va, p_ols)       |> dplyr::mutate(model = "OLS",                fold = fold_id, .before = 1),
-      calc_metrics_usd(y_va, p_ridge_min) |> dplyr::mutate(model = "Ridge (lambda.min)", fold = fold_id, .before = 1),
-      calc_metrics_usd(y_va, p_lasso_min) |> dplyr::mutate(model = "Lasso (lambda.min)", fold = fold_id, .before = 1)
+    cv_ridge_inner <- glmnet::cv.glmnet(
+      x_tr, y_tr, alpha = 0, foldid = inner_foldid,
+      standardize = FALSE, type.measure = "mse"
     )
-  }
-)
-
-# Ajuste de cv.glmnet con foldid para obtener lambda.min y lambda.1se exactos
-set.seed(PROJECT_SEED)
-cv_ridge <- glmnet::cv.glmnet(x = X_train, y = y_train, alpha = 0, foldid = foldid, standardize = FALSE, type.measure = "mse")
-set.seed(PROJECT_SEED)
-cv_lasso <- glmnet::cv.glmnet(x = X_train, y = y_train, alpha = 1, foldid = foldid, standardize = FALSE, type.measure = "mse")
-
-# Recalcular CV-5 con lambda.min y lambda.1se reales de cada familia
-cv_by_fold <- purrr::map2_dfr(
-  cv_folds$splits,
-  cv_folds$id,
-  function(split_obj, fold_id) {
-    fold_train <- rsample::analysis(split_obj)
-    fold_val   <- rsample::assessment(split_obj)
-
-    rec_k <- recipes::prep(build_ames_recipe(fold_train), training = fold_train, retain = TRUE)
-    tr_k  <- recipes::bake(rec_k, new_data = NULL)
-    va_k  <- recipes::bake(rec_k, new_data = fold_val)
-
-    cols_k <- setdiff(names(tr_k), c(ID_COLS, TARGET_COL))
-    x_tr   <- as.matrix(tr_k[, cols_k, drop = FALSE])
-
-    va_raw <- as.matrix(va_k[, intersect(cols_k, names(va_k)), drop = FALSE])
-    x_va   <- matrix(0, nrow = nrow(va_k), ncol = length(cols_k), dimnames = list(NULL, cols_k))
-    x_va[, colnames(va_raw)] <- va_raw
-
-    y_tr <- tr_k[[TARGET_COL]]
-    y_va <- va_k[[TARGET_COL]]
-
-    fit_ols   <- stats::lm(SalePrice ~ ., data = tr_k |> dplyr::select(-dplyr::all_of(ID_COLS)))
-    fit_ridge <- glmnet::glmnet(x_tr, y_tr, alpha = 0, standardize = FALSE)
-    fit_lasso <- glmnet::glmnet(x_tr, y_tr, alpha = 1, standardize = FALSE)
+    cv_lasso_inner <- glmnet::cv.glmnet(
+      x_tr, y_tr, alpha = 1, foldid = inner_foldid,
+      standardize = FALSE, type.measure = "mse"
+    )
 
     dplyr::bind_rows(
       calc_metrics_usd(y_va, suppressWarnings(as.numeric(predict(fit_ols, newdata = va_k)))) |>
         dplyr::mutate(model = "OLS", fold = fold_id, .before = 1),
-      calc_metrics_usd(y_va, as.numeric(predict(fit_ridge, newx = x_va, s = cv_ridge$lambda.min))) |>
+      calc_metrics_usd(y_va, as.numeric(predict(cv_ridge_inner, newx = x_va, s = "lambda.min"))) |>
         dplyr::mutate(model = "Ridge (lambda.min)", fold = fold_id, .before = 1),
-      calc_metrics_usd(y_va, as.numeric(predict(fit_ridge, newx = x_va, s = cv_ridge$lambda.1se))) |>
+      calc_metrics_usd(y_va, as.numeric(predict(cv_ridge_inner, newx = x_va, s = "lambda.1se"))) |>
         dplyr::mutate(model = "Ridge (lambda.1se)", fold = fold_id, .before = 1),
-      calc_metrics_usd(y_va, as.numeric(predict(fit_lasso, newx = x_va, s = cv_lasso$lambda.min))) |>
+      calc_metrics_usd(y_va, as.numeric(predict(cv_lasso_inner, newx = x_va, s = "lambda.min"))) |>
         dplyr::mutate(model = "Lasso (lambda.min)", fold = fold_id, .before = 1),
-      calc_metrics_usd(y_va, as.numeric(predict(fit_lasso, newx = x_va, s = cv_lasso$lambda.1se))) |>
+      calc_metrics_usd(y_va, as.numeric(predict(cv_lasso_inner, newx = x_va, s = "lambda.1se"))) |>
         dplyr::mutate(model = "Lasso (lambda.1se)", fold = fold_id, .before = 1)
     )
   }
@@ -127,6 +100,19 @@ cv_summary <- cv_by_fold |>
     .groups      = "drop"
   )
 save_table_output(cv_summary, "05_cv5_summary_metrics")
+
+# Para el único ajuste final aplicado al conjunto de prueba, lambda se elige
+# con todo el entrenamiento. El conjunto de prueba no participa en esta etapa.
+set.seed(PROJECT_SEED)
+cv_ridge <- glmnet::cv.glmnet(
+  x = X_train, y = y_train, alpha = 0, foldid = foldid,
+  standardize = FALSE, type.measure = "mse"
+)
+set.seed(PROJECT_SEED)
+cv_lasso <- glmnet::cv.glmnet(
+  x = X_train, y = y_train, alpha = 1, foldid = foldid,
+  standardize = FALSE, type.measure = "mse"
+)
 
 # 3. Evaluación definitiva fuera de muestra: test.csv + target.csv por Order
 ols_full  <- stats::lm(SalePrice ~ ., data = train_processed |> dplyr::select(-dplyr::all_of(ID_COLS)))
@@ -157,6 +143,7 @@ save_table_output(test_summary, "05_test_metrics")
 comparison_table <- dplyr::left_join(cv_summary, test_summary, by = "model") |>
   dplyr::arrange(rmse_test)
 save_table_output(comparison_table, "05_evaluation_comparison")
+save_table_output(comparison_table, "05_master_comparison_table")
 
 cat("\n--- RESUMEN 5-FOLD CV (MEDIA +- DE, USD) ---\n")
 print(cv_summary, n = Inf, digits = 4)

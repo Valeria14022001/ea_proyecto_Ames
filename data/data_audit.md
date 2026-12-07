@@ -19,18 +19,18 @@ Registro técnico de la **Etapa 1 (Comprensión y Exploración de Datos)** sobre
 - **Identificadores (`2`):** `Order` (entero secuencial) y `PID` (identificador catastral). Se asignan al rol `"id"` en `recipes` y se excluyen de la matriz de diseño $X$.
 - **Variable objetivo (`1`):** `SalePrice` (numérica continua en USD, sin valores faltantes).
 - **Variables explicativas (`79`):** Clasificadas por tipo y dominio en `docs/diccionario_de_variables.md`.
-- **Registros duplicados en `train.csv`:** `[COMPLETAR TRAS EJECUTAR R/01_eda.R]`.
+- **Registros duplicados exactos en `train.csv`:** 0.
 
 ## 3. Estadísticos descriptivos de `SalePrice` (sobre `train.csv`, $n = 2,197$)
 
 | Estadístico | Valor observado en `train.csv` | Implicación metodológica |
 | :--- | :---: | :--- |
 | **Conteo válido ($n$)** | `2,197` | Sin valores faltantes en la variable respuesta. |
-| **Media (USD)** | `[PENDIENTE: R/01_eda.R]` | Línea base para contextualizar MAE y RMSE. |
-| **Desviación estándar (USD)** | `[PENDIENTE: R/01_eda.R]` | Referencia de dispersión total de precios. |
-| **Mediana (USD)** | `[PENDIENTE: R/01_eda.R]` | Comparar con media para evaluar sesgo positivo. |
-| **Mínimo / Máximo (USD)** | `[PENDIENTE: R/01_eda.R]` | Identificar viviendas extremas. |
-| **Asimetría (*Skewness*)** | `[PENDIENTE: R/01_eda.R]` | Documentar comportamiento en cola derecha; el modelado principal mantiene escala USD original. |
+| **Media (USD)** | 182,376.85 | Línea base para contextualizar MAE y RMSE. |
+| **Desviación estándar (USD)** | 81,168.16 | Referencia de dispersión total de precios. |
+| **Mediana (USD)** | 163,500.00 | Comparar con media para evaluar sesgo positivo. |
+| **Mínimo / Máximo (USD)** | 13,100.00 / 755,000.00 | Identificar viviendas extremas. |
+| **Asimetría (*Skewness*)** | 1.7769 | Documentar comportamiento en cola derecha; el modelado principal mantiene escala USD original. |
 
 ## 4. Auditoría de valores faltantes (`NA`) y estrategia de imputación
 En Ames Housing, la mayoría de los `NA` representan **ausencia estructural de la característica** (por ejemplo, vivienda sin piscina, sin sótano o sin garaje) y no datos perdidos aleatoriamente:

@@ -118,7 +118,8 @@ p_paths <- ggplot(df_paths, aes(x = log_lambda, y = coeficiente, color = variabl
   theme(legend.position = "bottom")
 save_figure_output(p_paths, "04_lasso_coef_paths.png", width = 8.5, height = 5.5)
 
-# 5. Validación cruzada en 5 pliegues (receta ajustada dentro de cada pliegue)
+# 5. CV externa con selección interna de lambda. La métrica de cada pliegue
+# externo no reutiliza la respuesta de ese pliegue para elegir la penalización.
 reg_cv_results <- purrr::map2_dfr(
   cv_raw_folds$splits,
   cv_raw_folds$id,
@@ -141,17 +142,32 @@ reg_cv_results <- purrr::map2_dfr(
     y_tr <- tr_proc[[TARGET_COL]]
     y_va <- va_proc[[TARGET_COL]]
 
-    fit_ridge <- glmnet::glmnet(x_tr, y_tr, alpha = 0, standardize = FALSE)
-    fit_lasso <- glmnet::glmnet(x_tr, y_tr, alpha = 1, standardize = FALSE)
+    # La selección de lambda ocurre solo con el subconjunto exterior de análisis.
+    fold_number <- as.integer(gsub("[^0-9]", "", fold_id))
+    set.seed(PROJECT_SEED + fold_number)
+    inner_folds <- rsample::vfold_cv(fold_train, v = 5, strata = dplyr::all_of(TARGET_COL))
+    inner_foldid <- integer(nrow(fold_train))
+    for (j in seq_along(inner_folds$splits)) {
+      inner_foldid[rsample::complement(inner_folds$splits[[j]])] <- j
+    }
+
+    cv_ridge_inner <- glmnet::cv.glmnet(
+      x_tr, y_tr, alpha = 0, foldid = inner_foldid,
+      standardize = FALSE, type.measure = "mse"
+    )
+    cv_lasso_inner <- glmnet::cv.glmnet(
+      x_tr, y_tr, alpha = 1, foldid = inner_foldid,
+      standardize = FALSE, type.measure = "mse"
+    )
 
     dplyr::bind_rows(
-      compute_regression_metrics(y_va, as.numeric(predict(fit_ridge, x_va, s = cv_ridge$lambda.min))) |>
+      compute_regression_metrics(y_va, as.numeric(predict(cv_ridge_inner, newx = x_va, s = "lambda.min"))) |>
         dplyr::mutate(model = "Ridge (lambda.min)", fold = fold_id, .before = 1),
-      compute_regression_metrics(y_va, as.numeric(predict(fit_ridge, x_va, s = cv_ridge$lambda.1se))) |>
+      compute_regression_metrics(y_va, as.numeric(predict(cv_ridge_inner, newx = x_va, s = "lambda.1se"))) |>
         dplyr::mutate(model = "Ridge (lambda.1se)", fold = fold_id, .before = 1),
-      compute_regression_metrics(y_va, as.numeric(predict(fit_lasso, x_va, s = cv_lasso$lambda.min))) |>
+      compute_regression_metrics(y_va, as.numeric(predict(cv_lasso_inner, newx = x_va, s = "lambda.min"))) |>
         dplyr::mutate(model = "Lasso (lambda.min)", fold = fold_id, .before = 1),
-      compute_regression_metrics(y_va, as.numeric(predict(fit_lasso, x_va, s = cv_lasso$lambda.1se))) |>
+      compute_regression_metrics(y_va, as.numeric(predict(cv_lasso_inner, newx = x_va, s = "lambda.1se"))) |>
         dplyr::mutate(model = "Lasso (lambda.1se)", fold = fold_id, .before = 1)
     )
   }

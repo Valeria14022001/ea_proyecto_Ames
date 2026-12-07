@@ -22,8 +22,10 @@ renv/staging/
 *.out
 *.synctex.gz
 
-# Datos crudos y objetos binarios pesados locales (protección de tamaño y solo lectura)
-data/raw/*.csv
+# Respaldo opcional grande y objetos binarios locales.
+# Los tres CSV requeridos (`train.csv`, `test.csv`, `target.csv`) se versionan:
+# son necesarios para ejecutar y verificar el proyecto desde un clon limpio.
+data/raw/AmesHousing.csv
 data/raw/*.zip
 *.rds
 
