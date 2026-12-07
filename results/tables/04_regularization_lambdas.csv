@@ -1,0 +1,5 @@
+model,criterion,lambda,n_nonzero
+Ridge (L2),lambda.min,6489.9155262555305,215
+Ridge (L2),lambda.1se,72902.78082640075,215
+Lasso (L1),lambda.min,323.0046250469858,144
+Lasso (L1),lambda.1se,1891.8448132287829,50

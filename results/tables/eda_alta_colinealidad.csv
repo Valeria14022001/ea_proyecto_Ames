@@ -1,6 +1,0 @@
-var1,var2,grupo_var1,grupo_var2,r_pearson,abs_r
-Garage Cars,Garage Area,C_Capacidad_Conteos_Antiguedad,A_Superficie_Dimensiones,0.8889,0.8889
-Year Built,Garage Yr Blt,C_Capacidad_Conteos_Antiguedad,C_Capacidad_Conteos_Antiguedad,0.8319,0.8319
-Total Bsmt SF,1st Flr SF,A_Superficie_Dimensiones,A_Superficie_Dimensiones,0.8116,0.8116
-Gr Liv Area,TotRms AbvGrd,A_Superficie_Dimensiones,C_Capacidad_Conteos_Antiguedad,0.8047,0.8047
-Overall Qual,SalePrice,B_Calidad_Condicion,Otro / No clasificado,0.79990000000000006,0.79990000000000006
