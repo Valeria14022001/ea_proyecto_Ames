@@ -1,71 +1,143 @@
 # Estadística Avanzada — Análisis y Predicción de Precios de Viviendas (Ames Housing)
 
-Proyecto final
+Proyecto final de Estadística Avanzada.
 
 ## Descripción
-Análisis estadístico y predicción de precios de venta de viviendas (`SalePrice`) mediante modelos de regresión lineal múltiple (OLS) y regularización Ridge ($L_2$) y Lasso ($L_1$) implementados en **R**, evaluando tanto la capacidad explicativa e inferencial como el desempeño predictivo fuera de muestra.
+
+Análisis estadístico y predicción de precios de venta de viviendas (`SalePrice`) mediante modelos de regresión lineal múltiple (OLS) y regularización Ridge (\(L_2\)) y Lasso (\(L_1\)) implementados en **R**. Se evalúan tanto la capacidad explicativa e inferencial como el desempeño predictivo fuera de muestra.
 
 ## Objetivos
+
 - Realizar un análisis exploratorio de datos (EDA) sobre las características físicas, cualitativas y de ubicación de las viviendas.
-- Construir un modelo de regresión lineal múltiple (OLS) e interpretar sus coeficientes, supuestos de Gauss-Markov, diagnóstico de residuos y multicolinealidad ($\text{VIF}$).
-- Implementar modelos de regularización **Ridge** y **Lasso** con validación cruzada de 5 particiones ($5\text{-fold CV}$) para estudiar la estabilidad de los coeficientes y la selección de variables.
-- Evaluar y comparar la capacidad de generalización sobre un conjunto de prueba independiente mediante **MAE**, **RMSE** y **$R^2$** en la escala monetaria original (USD).
+- Construir un modelo de regresión lineal múltiple (OLS) e interpretar sus coeficientes, supuestos de Gauss-Markov, diagnóstico de residuos y multicolinealidad (VIF).
+- Implementar modelos de regularización **Ridge** y **Lasso** con validación cruzada de 5 particiones (5-fold CV) para estudiar la estabilidad de los coeficientes y la selección de variables.
+- Evaluar y comparar la capacidad de generalización sobre un conjunto de prueba independiente mediante **MAE**, **RMSE** y **R²**, en la escala monetaria original (USD).
 
 ## Datos del proyecto
-Los tres archivos necesarios se incluyen en `data/raw/` y deben permanecer sin
-modificación:
-- `train.csv`: 2,197 observaciones × 82 columnas (incluye `SalePrice`). Se utiliza exclusivamente para exploración, preprocesamiento, validación cruzada ($k = 5$) y entrenamiento.
+
+Los tres archivos necesarios se incluyen en `data/raw/` y deben permanecer sin modificaciones:
+
+- `train.csv`: 2,197 observaciones × 82 columnas (incluye `SalePrice`). Se utiliza para exploración, preprocesamiento, validación cruzada y entrenamiento.
 - `test.csv`: 733 observaciones × 81 columnas (sin `SalePrice`).
 - `target.csv`: 733 observaciones × 2 columnas (`Order`, `SalePrice`), emparejadas 1 a 1 con `test.csv` para la evaluación final fuera de muestra.
 
-`AmesHousing.csv` es un respaldo opcional y no se requiere para ejecutar el
-proyecto. Los archivos `data/README.md` y `data/data_audit.md` tienen detalles
-técnicos y registro de calidad.
+`AmesHousing.csv` es un respaldo opcional y no se requiere para ejecutar el proyecto. Los archivos `data/README.md` y `data/data_audit.md` contienen detalles técnicos y el registro de calidad de los datos.
 
 ## Stack de R
-- **Lenguaje:** R ($\ge 4.3$)
-- **Manipulación y visualización:** `tidyverse` (`dplyr`, `readr`, `tidyr`, `ggplot2`)
-- **Preprocesamiento y validación cruzada:** `rsample`, `recipes`
-- **Modelado lineal y diagnóstico:** `stats` (`lm`), `broom`, `car`
-- **Regularización:** `glmnet`
-- **Reproducibilidad y reportes:** `here`, `quarto`, `knitr`
+
+- **Lenguaje:** R 4.6.1 (versión utilizada para generar el entorno reproducible).
+- **Manipulación y visualización:** `tidyverse` (`dplyr`, `readr`, `tidyr`, `ggplot2`).
+- **Preprocesamiento y validación cruzada:** `rsample`, `recipes`.
+- **Modelado lineal y diagnóstico:** `stats` (`lm`), `broom`, `car`.
+- **Regularización:** `glmnet`.
+- **Rutas y reproducibilidad:** `here`, `renv`.
+- **Documentación y reportes:** Quarto CLI y `knitr` (para los documentos que lo requieran).
+
+Las versiones de los paquetes utilizados se registran en `renv.lock`.
 
 ## Instalación y ejecución reproducible
-1. Clonar el repositorio y abrir `ea_proyecto_Ames.Rproj` en RStudio (o situarse en la raíz del proyecto).
-2. Verificar que existan `data/raw/train.csv`, `data/raw/test.csv` y
-   `data/raw/target.csv`. Se incluyen en el repositorio; no deben editarse.
-3. Instalar las dependencias en una sesión nueva de R:
-   ```r
-   install.packages(c(
-     "tidyverse", "here", "rsample", "recipes", "broom", "car",
-     "glmnet", "quarto", "knitr"
-   ))
-   ```
-4. Desde la raíz del proyecto, ejecutar los scripts en este orden:
-   ```r
-   source("R/01_eda.R")
-   source("R/02_preprocessing.R")
-   source("R/03_ols.R")
-   source("R/04_regularization.R")
-   source("R/05_evaluation.R")
-   ```
-   Cada script sobrescribe sus propias salidas CSV y PNG dentro de `results/`.
-5. Para compilar los documentos una vez generados los resultados:
-   ```r
-   quarto::quarto_render("reports/informe_final.qmd")
-   quarto::quarto_render("presentation/defensa_ames.qmd")
-   ```
+
+### Requisitos
+
+- R 4.6.1, recomendado para reproducir el entorno registrado.
+- RStudio.
+- Git, para clonar el repositorio.
+
+### 1. Obtener el proyecto
+
+Clonar el repositorio:
+
+```bash
+git clone https://github.com/Valeria14022001/ea_proyecto_Ames.git
+```
+
+Abrir el archivo `ea_proyecto_Ames.Rproj` desde RStudio.
+
+### 2. Restaurar las dependencias
+
+El proyecto utiliza `renv` para administrar las dependencias y sus versiones.
+
+Al abrir el proyecto, `.Rprofile` activa automáticamente `renv`. En la consola de RStudio ejecutar:
+
+```r
+renv::restore()
+```
+
+Este comando instala las versiones de los paquetes registradas en `renv.lock` dentro de la biblioteca local del proyecto.
+
+Para comprobar que el entorno está correctamente configurado:
+
+```r
+renv::status()
+```
+
+El estado esperado es que no se detecten inconsistencias con el lockfile.
+
+No es necesario instalar manualmente cada paquete mediante `install.packages()`: las dependencias están registradas en `renv.lock`.
+
+### 3. Verificar los datos
+
+Comprobar que existan los siguientes archivos:
+
+```text
+data/raw/train.csv
+data/raw/test.csv
+data/raw/target.csv
+```
+
+Los tres archivos están incluidos en el repositorio y no deben modificarse.
+
+### 4. Ejecutar los análisis
+
+Desde la raíz del proyecto, ejecutar los scripts en el siguiente orden:
+
+```r
+source("R/01_eda.R")
+source("R/02_preprocessing.R")
+source("R/03_ols.R")
+source("R/04_regularization.R")
+source("R/05_evaluation.R")
+```
+
+Cada script genera o actualiza sus respectivas salidas CSV y PNG dentro de `results/`.
+
+Se recomienda respetar el orden indicado, ya que las etapas posteriores utilizan los resultados y objetos generados en las anteriores.
+
+### 5. Consultar los resultados
+
+- `results/tables/`: tablas de auditoría, estadísticas descriptivas, diagnósticos, métricas y comparaciones de modelos.
+- `results/figures/`: gráficas del análisis exploratorio, diagnóstico de OLS, regularización y evaluación de predicciones.
+
+### 6. Generar los documentos (opcional)
+
+La ejecución de los cinco scripts no requiere Quarto.
+
+Para renderizar los documentos `.qmd`, se necesita tener instalado Quarto CLI. Una vez instalado y disponible en el sistema, se pueden ejecutar los siguientes comandos desde la terminal, situada en la raíz del proyecto:
+
+```bash
+quarto render reports/informe_final.qmd
+quarto render presentation/defensa_ames.qmd
+```
+
+La generación de documentos puede requerir dependencias adicionales, como una distribución LaTeX, según el formato de salida configurado.
 
 ## Reproducibilidad
 
-La semilla del proyecto es 2026. Las versiones exactas de paquetes pueden variar
-entre instalaciones; antes de una entrega que requiera congelarlas, ejecutar
-`renv::init()` y `renv::snapshot()` y versionar el `renv.lock` generado. No se
-incluye un lockfile vacío porque no permite restaurar dependencias.
+El proyecto utiliza una semilla de 2026 para los procedimientos aleatorios.
+
+La reproducibilidad del entorno se administra mediante `renv`:
+
+- `.Rprofile` activa `renv` al abrir el proyecto.
+- `renv.lock` registra las versiones de R y de los paquetes utilizados.
+- `renv/activate.R` contiene el mecanismo de activación de `renv`.
+- `renv/settings.json` conserva la configuración del proyecto.
+
+La biblioteca local de paquetes no se incluye en GitHub. Se reconstruye mediante `renv::restore()` a partir del lockfile.
+
+Si se modifican las dependencias del proyecto, se debe actualizar `renv.lock` mediante `renv::snapshot()` y versionar los cambios correspondientes.
 
 ## Resultado principal
 
-Los resultados publicados corresponden a una ejecución previa sobre los datos
-incluidos. Lasso con `lambda.min` obtuvo el menor RMSE de prueba, pero Ridge con
-`lambda.min` quedó muy cerca; la comparación de modelos debe interpretarse como
-una diferencia práctica pequeña, no como una superioridad concluyente.
+En la evaluación sobre el conjunto de prueba, Lasso con `lambda.min` obtuvo el menor RMSE, con una diferencia pequeña respecto a Ridge con `lambda.min`. Por tanto, ambos modelos presentan un desempeño predictivo muy similar y no debe interpretarse la ligera ventaja numérica de Lasso como una superioridad concluyente.
+
+La comparación de modelos considera conjuntamente MAE, RMSE y R², además de los resultados de validación cruzada.
