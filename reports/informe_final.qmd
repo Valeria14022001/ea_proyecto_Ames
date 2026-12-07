@@ -1,0 +1,513 @@
+---
+format:
+  pdf:
+    documentclass: report
+    papersize: letter
+    fontsize: 11pt
+    pdf-engine: pdflatex
+    number-sections: true
+    toc: false
+    geometry: [margin=2.5cm, headheight=15pt]
+    fig-pos: "H"
+    tbl-cap-location: top
+    include-in-header:
+      text: |
+        \usepackage{mathptmx}
+        \usepackage{float}
+        \usepackage{fancyhdr}
+        \pagestyle{fancy}
+        \fancyhf{}
+        \fancyhead[L]{\small Instituto Politécnico Nacional --- ESCOM}
+        \fancyhead[R]{\small Estadística Avanzada}
+        \fancyfoot[C]{\thepage}
+        \makeatletter
+        \def\@makechapterhead#1{{\parindent\z@\raggedright\normalfont\LARGE\bfseries
+          \ifnum\c@secnumdepth>\m@ne\thechapter.\quad\fi #1\par\nobreak\vskip 25\p@}}
+        \def\@makeschapterhead#1{{\parindent\z@\raggedright\normalfont\LARGE\bfseries
+          #1\par\nobreak\vskip 25\p@}}
+        \makeatother
+        \AtBeginDocument{\hypersetup{hidelinks}}
+lang: es
+crossref:
+  chapters: true
+execute:
+  echo: false
+  warning: false
+  message: false
+params:
+  profesor: "Alejandro López"
+  grupo: "6AM1"
+---
+
+```{r}
+#| include: false
+# Todas las cifras se leen de las tablas que generan los scripts R/01 a R/05.
+leer <- function(x) readr::read_csv(here::here("results", "tables", paste0(x, ".csv")),
+                                    show_col_types = FALSE)
+fig <- function(x) knitr::include_graphics(file.path("..", "results", "figures", x))
+n0 <- function(x) formatC(x, format = "f", digits = 0, big.mark = ",")
+nd <- function(x, d = 4) formatC(x, format = "f", digits = d)
+tabla <- function(df, ...) knitr::kable(df, format = "latex", booktabs = TRUE, linesep = "", ...)
+
+sp     <- leer("01_saleprice_summary")
+nas    <- leer("01_missing_values_summary")
+cors   <- leer("01_numeric_correlations_saleprice")
+audit  <- leer("02_preprocessing_audit")
+glance <- leer("03_ols_model_summary")
+coefs  <- leer("03_ols_coefficients")
+vif    <- leer("03_ols_vif")
+influ  <- leer("03_ols_influential_observations")
+cv_ols <- leer("03_ols_cv5_metrics")
+lambdas <- leer("04_regularization_lambdas")
+comp   <- leer("04_coefficients_comparison")
+cvs    <- leer("05_cv5_summary_metrics")
+test   <- leer("05_test_metrics")
+
+limpiar <- function(x) gsub("`", "", x)
+vif$term <- limpiar(vif$term)
+coefs$term <- limpiar(coefs$term)
+
+modelos <- c("OLS", "Ridge (lambda.min)", "Ridge (lambda.1se)",
+             "Lasso (lambda.min)", "Lasso (lambda.1se)")
+etiqueta <- c("OLS", "Ridge ($\\lambda_{\\min}$)", "Ridge ($\\lambda_{1se}$)",
+              "Lasso ($\\lambda_{\\min}$)", "Lasso ($\\lambda_{1se}$)")
+cvs  <- cvs[match(modelos, cvs$model), ]
+test <- test[match(modelos, test$model), ]
+m_cv   <- function(m) cvs[cvs$model == m, ]
+m_test <- function(m) test[test$model == m, ]
+lam <- function(mod, crit) lambdas[lambdas$model == mod & lambdas$criterion == crit, ]
+d_rmse <- test$rmse_test - cvs$rmse_cv_mean
+mejor <- test[which.min(test$rmse_test), ]
+mejor_txt <- etiqueta[match(mejor$model, modelos)]
+```
+
+```{=latex}
+\begin{titlepage}
+\centering
+{\large\bfseries INSTITUTO POLITÉCNICO NACIONAL\par}
+{\bfseries ESCUELA SUPERIOR DE CÓMPUTO\par}
+\vspace{1.2cm}
+Unidad de aprendizaje: Estadística Avanzada\par
+\vspace{2.2cm}
+{\Large\bfseries Modelado del precio de viviendas del conjunto Ames Housing mediante
+regresión lineal múltiple, Ridge y Lasso: inferencia, estabilidad de coeficientes y
+capacidad predictiva\par}
+\vspace{0.8cm}
+{\large Proyecto final\par}
+\vfill
+{\bfseries Integrantes:\par}
+Raynoso Ortega Valeria\par
+Nava Águila David\par
+\vspace{1cm}
+```
+
+Profesor: `r params$profesor` \qquad Grupo: `r params$grupo`
+
+```{=latex}
+\par
+\vspace{1cm}
+Ciudad de México, 7 de diciembre de 2026\par
+\end{titlepage}
+\pagenumbering{roman}
+```
+
+# Resumen {.unnumbered}
+
+Se estudia en qué medida las características estructurales, cualitativas y de ubicación de una vivienda explican y predicen su precio de venta en el conjunto Ames Housing ($n_{train}$ = `r n0(sp$n)`; $n_{test}$ = `r test$n_test[1]`). Se comparan tres estimadores lineales: mínimos cuadrados ordinarios (OLS), regresión Ridge ($L_2$) y Lasso ($L_1$), con una receta de preprocesamiento ajustada solo con datos de entrenamiento y un esquema común de validación cruzada de 5 pliegues. El diagnóstico de OLS muestra colas pesadas, heterocedasticidad creciente con el nivel de precio y un número reducido de observaciones muy influyentes, lo que limita la validez de la inferencia clásica. En la evaluación fuera de muestra, el modelo con menor RMSE es `r mejor_txt`, con RMSE de `r n0(mejor$rmse_test)` USD y $R^2$ = `r nd(mejor$r2_test)`, con una diferencia mínima respecto de Ridge ($\lambda_{\min}$). Se formulan criterios explícitos para elegir entre interpretabilidad inferencial y desempeño predictivo.
+
+**Palabras clave:** regresión lineal múltiple, Ridge, Lasso, validación cruzada, multicolinealidad, Ames Housing, fuga de datos.
+
+```{=latex}
+\renewcommand{\contentsname}{Índice general}
+\renewcommand{\listfigurename}{Índice de figuras}
+\renewcommand{\listtablename}{Índice de tablas}
+\tableofcontents
+\listoffigures
+\listoftables
+\clearpage
+\pagenumbering{arabic}
+```
+
+# Introducción
+
+## Planteamiento del problema
+
+La valoración de inmuebles exige modelos que sean simultáneamente interpretables, para justificar el efecto marginal de cada atributo, y precisos fuera de muestra. El conjunto Ames Housing [1] contiene 79 variables explicativas de naturaleza heterogénea; su codificación genera una matriz de diseño de alta dimensión con fuerte dependencia entre columnas de tamaño y capacidad. En ese contexto, el estimador OLS puede presentar varianza elevada e inestabilidad en los coeficientes [2], mientras que los estimadores penalizados introducen sesgo deliberado a cambio de menor varianza [3, 4].
+
+## Objetivos
+
+**Objetivo general.** Construir, analizar y comparar modelos de regresión lineal múltiple (OLS) y de regularización (Ridge y Lasso) en R para explicar y predecir el precio de venta de viviendas, evaluando su capacidad de generalización, la influencia de las variables explicativas y las ventajas y limitaciones de cada enfoque.
+
+**Objetivos específicos.**
+
+1. Realizar un análisis exploratorio para identificar estructura, calidad, valores faltantes y relaciones principales con `SalePrice`.
+2. Ajustar OLS e interpretar coeficientes, supuestos, multicolinealidad (VIF) y limitaciones inferenciales.
+3. Aplicar Ridge y Lasso con validación cruzada de 5 pliegues para estudiar el efecto de la penalización sobre la estabilidad de los coeficientes y la selección de variables.
+4. Evaluar los tres modelos en condiciones equivalentes mediante validación cruzada y un conjunto de prueba independiente (n = 733).
+5. Comparar los resultados desde las perspectivas estadística y predictiva.
+
+## Preguntas de investigación
+
+- **P1.** ¿Qué características de una vivienda presentan mayor asociación con su precio de venta?
+- **P2.** ¿Cómo afecta la multicolinealidad a la estimación e inferencia en la regresión lineal múltiple?
+- **P3.** ¿En qué medida Ridge y Lasso mejoran la estabilidad de los coeficientes y la capacidad predictiva?
+- **P4.** ¿Existe un compromiso entre interpretabilidad estadística y precisión predictiva?
+- **P5.** ¿Cuál de los modelos presenta mejor desempeño ante datos no utilizados durante el entrenamiento?
+
+## Alcance
+
+El estudio se limita a modelos lineales con y sin penalización. Quedan fuera regresión polinomial, splines, modelos lineales generalizados y algoritmos de aprendizaje automático ajenos al enfoque lineal regularizado. La transformación logarítmica de la respuesta y el análisis de componentes principales se consideraron complementos opcionales y no forman parte de los resultados.
+
+# Marco teórico
+
+## Regresión lineal múltiple
+
+Con respuesta $y_i$ y predictores $x_{ij}$, $j = 1, \dots, p$, el modelo es
+
+$$y_i = \beta_0 + \sum_{j=1}^{p} \beta_j x_{ij} + \varepsilon_i, \qquad \varepsilon_i \sim (0, \sigma^2).$$ {#eq-modelo}
+
+El estimador OLS, $\hat{\boldsymbol\beta} = (\mathbf{X}^\top\mathbf{X})^{-1}\mathbf{X}^\top\mathbf{y}$, es el mejor estimador lineal insesgado bajo los supuestos de Gauss--Markov (linealidad, exogeneidad, varianza constante y no correlación). La inferencia exacta mediante estadísticos $t$ y $F$ requiere además normalidad de los errores.
+
+## Multicolinealidad e influencia
+
+La varianza de cada coeficiente se infla por el factor
+
+$$\mathrm{VIF}_j = \frac{1}{1 - R_j^2}, \qquad \mathrm{Var}(\hat\beta_j) = \frac{\sigma^2}{\sum_i (x_{ij} - \bar{x}_j)^2}\, \mathrm{VIF}_j,$$ {#eq-vif}
+
+donde $R_j^2$ resulta de regresar $x_j$ sobre el resto de predictores [2]. La influencia de la observación $i$ sobre el ajuste se mide con la distancia de Cook [7], $D_i = \dfrac{e_i^2}{p'\hat\sigma^2} \dfrac{h_{ii}}{(1-h_{ii})^2}$, con umbral de referencia $4/n$.
+
+## Regularización
+
+Ridge y Lasso resuelven
+
+$$\hat{\boldsymbol\beta}^{\,Ridge} = \arg\min_{\beta} \sum_{i=1}^{n} \Big(y_i - \beta_0 - \sum_j \beta_j x_{ij}\Big)^2 + \lambda \sum_{j=1}^{p} \beta_j^2,$$ {#eq-ridge}
+
+$$\hat{\boldsymbol\beta}^{\,Lasso} = \arg\min_{\beta} \sum_{i=1}^{n} \Big(y_i - \beta_0 - \sum_j \beta_j x_{ij}\Big)^2 + \lambda \sum_{j=1}^{p} |\beta_j|.$$ {#eq-lasso}
+
+La penalización $L_2$ contrae los coeficientes de predictores colineales sin anularlos [3]; la $L_1$ produce soluciones dispersas y, por tanto, selección de variables [4]. Dado que ambas introducen sesgo y, en Lasso, la selección depende de los datos, los $p$-valores clásicos dejan de ser válidos para estos estimadores. La implementación usada, `glmnet` [5], escala la suma de cuadrados por $1/(2n)$ (y la penalización Ridge por $1/2$), por lo que los valores numéricos de $\lambda$ reportados están en esa parametrización.
+
+## Validación cruzada y métricas
+
+En la validación cruzada de $K$ pliegues, el error esperado se estima promediando el error en cada pliegue de evaluación; $\lambda_{\min}$ minimiza ese error y $\lambda_{1se}$ es el mayor $\lambda$ cuyo error no excede en más de un error estándar al mínimo [6]. Las métricas, en la escala original (USD), son
+
+$$\mathrm{MAE} = \frac{1}{m}\sum_{i=1}^{m} |y_i - \hat{y}_i|, \qquad \mathrm{RMSE} = \sqrt{\frac{1}{m}\sum_{i=1}^{m} (y_i - \hat{y}_i)^2},$$ {#eq-mae}
+
+$$R^2 = 1 - \frac{\sum_i (y_i - \hat{y}_i)^2}{\sum_i (y_i - \bar{y})^2}.$$ {#eq-r2}
+
+# Datos y análisis exploratorio
+
+## Estructura de los datos
+
+El conjunto de entrenamiento contiene 2,197 observaciones y 82 columnas, sin filas duplicadas exactas; el de prueba, 733 observaciones y 81 columnas, con la respuesta disponible en un archivo independiente (`target.csv`) emparejado por `Order`. `Order` y `PID` se excluyen de la matriz de diseño. Las 79 variables explicativas pueden agruparse por función (@tbl-grupos).
+
+| Grupo | Tipo | Ejemplos |
+|:--|:--|:--------|
+| Superficie y dimensiones | Numérica continua | Gr Liv Area, Total Bsmt SF, 1st Flr SF, Lot Area, Garage Area |
+| Calidad y condición | Ordinal | Overall Qual, Kitchen Qual, Bsmt Qual, Exter Qual |
+| Capacidad y antigüedad | Discreta | Year Built, Garage Cars, Full Bath, TotRms AbvGrd |
+| Ubicación y tipología | Nominal | Neighborhood, MS SubClass, House Style, Foundation |
+
+: Clasificación funcional de las variables explicativas. {#tbl-grupos tbl-colwidths="[27,20,53]"}
+
+En el modelado, las escalas numéricas como `Overall Qual` entran como numéricas, mientras que las calidades registradas como texto (por ejemplo `Kitchen Qual` o `Bsmt Qual`) se codifican como categorías nominales mediante indicadoras, sin imponer su orden.
+
+## Variable respuesta
+
+La @tbl-saleprice resume `SalePrice`. La distribución (@fig-hist) es unimodal con asimetría positiva marcada ($\hat\gamma_1$ = `r nd(sp$skewness, 2)`) y una cola derecha que llega a `r n0(sp$max_usd)` USD; la media supera a la mediana en `r n0(sp$mean_usd - sp$median_usd)` USD.
+
+```{r}
+#| label: tbl-saleprice
+#| tbl-cap: "Estadísticos descriptivos de SalePrice en el conjunto de entrenamiento (USD)."
+tabla(data.frame(n0(sp$n), n0(sp$mean_usd), n0(sp$sd_usd), n0(sp$median_usd), n0(sp$iqr_usd),
+                 n0(sp$min_usd), n0(sp$max_usd), nd(sp$skewness, 2)),
+      col.names = c("n", "Media", "D.E.", "Mediana", "RIC", "Mín.", "Máx.", "Asimetría"),
+      align = "r")
+```
+
+```{r}
+#| label: fig-hist
+#| fig-cap: "Distribución de SalePrice en el conjunto de entrenamiento."
+#| out-width: "80%"
+fig("01_saleprice_histogram.png")
+```
+
+## Valores faltantes
+
+La auditoría distingue dos tipos de ausencia (@fig-na). Las variables con mayor proporción de `NA` (`Pool QC`, `Misc Feature`, `Alley`, `Fence`, `Fireplace Qu`) corresponden a ausencia estructural: la vivienda carece de la característica y el `NA` es informativo. La única variable con faltante genuino entre las 20 de mayor incidencia es `Lot Frontage` (`r nd(nas$pct_na_train[nas$variable == "Lot Frontage"], 1)` %). Los `NA` estructurales se codifican con el nivel `None` (categóricas) o con 0 (superficies, conteos asociados y `Garage Yr Blt`), en lugar de imputarlos con la mediana o la moda.
+
+```{r}
+#| label: fig-na
+#| fig-cap: "Veinte variables con mayor porcentaje de NA, por tipo de ausencia."
+#| out-width: "85%"
+fig("01_top20_missing_train.png")
+```
+
+## Relación con la superficie habitable y correlaciones
+
+La @fig-area muestra una relación aproximadamente lineal entre `Gr Liv Area` y `SalePrice`, con dispersión creciente. Se identifican viviendas con más de 4,000 ft$^2$ y precio inferior a 200,000 USD, incompatibles con la tendencia del resto; se retoman en el diagnóstico de influencia. La @tbl-cor lista las variables numéricas con mayor correlación de Pearson con el precio. Se trata de asociaciones marginales, una variable a la vez.
+
+```{r}
+#| label: fig-area
+#| fig-cap: "Gr Liv Area vs. SalePrice con ajuste lineal simple."
+#| out-width: "80%"
+fig("01_gr_liv_area_vs_saleprice.png")
+```
+
+```{r}
+#| label: tbl-cor
+#| tbl-cap: "Diez variables numéricas con mayor correlación con SalePrice (entrenamiento)."
+top <- head(cors, 10)
+tabla(data.frame(top$variable, nd(top$corr_saleprice, 3)),
+      col.names = c("Variable", "Correlación de Pearson"), align = "lr")
+```
+
+# Metodología
+
+## Preprocesamiento sin fuga de información
+
+Todo parámetro de transformación (medianas, modas, niveles frecuentes, medias $\hat\mu_j$ y desviaciones $\hat{s}_j$) se estima exclusivamente con datos de entrenamiento y se aplica, sin reestimar, a datos nuevos. La receta, implementada con `recipes`, consta de:
+
+1. asignación del rol de identificador a `Order` y `PID`;
+2. conversión de variables categóricas, incluida `MS SubClass`, a factor (paso previo a la receta);
+3. imputación de `NA` estructurales (`None` o 0);
+4. imputación de faltantes reales por mediana (numéricas) y moda (nominales);
+5. tratamiento de niveles nuevos y agrupación en `Other` de niveles con frecuencia menor a 1 %;
+6. codificación indicadora con categoría de referencia y eliminación de columnas de varianza cero;
+7. estandarización $\tilde{x}_{ij} = (x_{ij} - \hat\mu_j)/\hat{s}_j$.
+
+La matriz resultante tiene `r audit$n_predictors[1]` predictores. Se verifica de forma programática la ausencia de `NA` residuales y la igualdad de columnas entre entrenamiento y prueba. La semilla fija es 2026. Como las indicadoras también se estandarizan, todos los coeficientes quedan expresados en USD por desviación estándar de la columna.
+
+## Esquema de validación
+
+Para la comparación se define en `R/05_evaluation.R` una partición de 5 pliegues estratificada por `SalePrice`, compartida por OLS, Ridge y Lasso. En cada pliegue la receta se reajusta únicamente con el subconjunto de análisis, se ajustan los modelos y se evalúan en el pliegue de validación; se reportan la media y la desviación estándar de MAE, RMSE y $R^2$ entre pliegues. Los valores de $\lambda_{\min}$ y $\lambda_{1se}$ se obtienen antes, con `cv.glmnet` (criterio de error cuadrático medio) sobre el entrenamiento preprocesado completo y los mismos pliegues.
+
+## Evaluación fuera de muestra
+
+Los modelos finales se ajustan con todo el entrenamiento y se aplican a las 733 viviendas de prueba, cuya respuesta se une por `Order`. El conjunto de prueba no interviene en el ajuste, en la estimación de los parámetros de preprocesamiento ni en la selección de $\lambda$.
+
+## Diagnóstico de OLS
+
+Se evalúan linealidad y homocedasticidad con residuos vs. ajustados, normalidad con el gráfico Q-Q de residuos estandarizados y dependencias lineales exactas con coeficientes aliados. La multicolinealidad se mide con el VIF de cada columna de la matriz de diseño (@eq-vif), calculado con `car::vif()` tras retirar las columnas aliadas. La influencia se cuantifica con la distancia de Cook, umbral $4/n$ = `r nd(4 / sp$n, 5)`.
+
+# Resultados
+
+## Ajuste y diagnóstico de OLS
+
+La @tbl-ols resume el ajuste global. La prueba $F$ conjunta es $F$(`r glance$df`, `r n0(glance$df.residual)`) = `r nd(glance$statistic, 2)`, con $p < 2.2 \times 10^{-16}$.
+
+```{r}
+#| label: tbl-ols
+#| tbl-cap: "Ajuste global de OLS en el conjunto de entrenamiento."
+tabla(data.frame(nd(glance$r.squared), nd(glance$adj.r.squared), n0(glance$sigma),
+                 glance$n_coefs_total - glance$n_coefs_aliased, glance$n_coefs_aliased,
+                 n0(glance$AIC), n0(glance$BIC)),
+      col.names = c("$R^2$", "$R^2$ ajustado", "$\\hat\\sigma$ (USD)", "Coef. estimados",
+                    "Coef. aliados", "AIC", "BIC"),
+      align = "r", escape = FALSE)
+```
+
+Los `r glance$n_coefs_aliased` coeficientes aliados (combinaciones lineales exactas de otras columnas) son `Total Bsmt SF`, `Gr Liv Area`, `Bldg Type_Duplex`, `Bsmt Cond_None`, `BsmtFin Type 1_None`, `Garage Qual_None` y `Garage Cond_None`. Por ello OLS no asigna un coeficiente propio a la superficie habitable.
+
+La @tbl-coefs presenta los diez coeficientes con mayor $|t|$. El intercepto, `r n0(coefs$estimate[coefs$term == "(Intercept)"])` USD, es el precio medio de entrenamiento porque los predictores están centrados. Las indicadoras de `Kitchen Qual` y `Bsmt Qual` tienen signo negativo respecto de su categoría de referencia (excelente).
+
+```{r}
+#| label: tbl-coefs
+#| tbl-cap: "Coeficientes de OLS con mayor estadístico t absoluto (USD por desviación estándar)."
+cf <- head(coefs[coefs$term != "(Intercept)" & !coefs$is_aliased, ], 10)
+tabla(data.frame(cf$term, n0(cf$estimate), n0(cf$std.error), nd(cf$statistic, 2),
+                 formatC(cf$p.value, format = "e", digits = 1),
+                 paste0("[", n0(cf$conf.low), "; ", n0(cf$conf.high), "]")),
+      col.names = c("Término", "Estimación", "E.E.", "t", "p", "IC 95 %"),
+      align = "lrrrrr")
+```
+
+El diagnóstico revela tres hallazgos que condicionan la inferencia.
+
+**Heterocedasticidad y no linealidad en la cola.** En la @fig-resid la dispersión de los residuos aumenta con el valor ajustado y la curva suavizada se aparta de cero para predicciones altas, lo que indica incumplimiento de varianza constante.
+
+```{r}
+#| label: fig-resid
+#| fig-cap: "Residuos vs. valores ajustados del modelo OLS."
+#| out-width: "80%"
+fig("03_ols_residuals_vs_fitted.png")
+```
+
+**Colas pesadas.** En la @fig-qq los residuos estandarizados se desvían marcadamente de la normal en ambas colas, con valores cercanos a $+10$ y por debajo de $-10$. La normalidad de $\varepsilon_i$ no se sostiene, por lo que los intervalos $t$ y los $p$-valores del modelo son aproximados.
+
+```{r}
+#| label: fig-qq
+#| fig-cap: "Gráfico Q-Q normal de los residuos estandarizados de OLS."
+#| out-width: "70%"
+fig("03_ols_qq_plot.png")
+```
+
+**Observaciones influyentes.** `r nrow(influ)` observaciones cumplen el criterio $D_i > 4/n$ o $|r_i| > 3$; la mayor distancia de Cook es `r nd(max(influ$.cooksd, na.rm = TRUE), 3)` y otra observación supera 0.5 (@fig-cook). Las tres con mayor distancia (`Order` `r paste(head(influ$Order, 3), collapse = ", ")`) tienen más de 4,000 ft$^2$ y precios inferiores a 200,000 USD, las mismas señaladas en la @fig-area. Se conservaron en todos los modelos.
+
+```{r}
+#| label: fig-cook
+#| fig-cap: "Distancia de Cook por observación (umbral 4/n punteado)."
+#| out-width: "80%"
+fig("03_ols_cooks_distance.png")
+```
+
+## Multicolinealidad
+
+De los `r nrow(vif)` términos evaluados, `r sum(vif$vif >= 10)` alcanzan el umbral VIF $\geq 10$ y otros `r sum(vif$vif >= 5 & vif$vif < 10)` están entre 5 y 10. El mayor VIF es `r n0(vif$vif[1])` (término `` `r vif$term[1]` ``). La @tbl-vif muestra los más altos. El par `Garage Yr Blt` y `Garage Finish_None` se explica por la imputación con 0 del año del garaje en viviendas sin él: ambas columnas separan casi exactamente a esas viviendas. Entre las superficies, `2nd Flr SF` (VIF `r nd(vif$vif[vif$term == "2nd Flr SF"], 1)`) y `1st Flr SF` (`r nd(vif$vif[vif$term == "1st Flr SF"], 1)`) también superan 10. Bajo esta dependencia, los signos y magnitudes individuales no deben interpretarse de forma aislada (@eq-vif).
+
+```{r}
+#| label: tbl-vif
+#| tbl-cap: "Ocho términos con mayor VIF."
+v <- head(vif, 8)
+tabla(data.frame(v$term, nd(v$vif, 1)), col.names = c("Término", "VIF"), align = "lr")
+```
+
+## Regularización
+
+La @tbl-lambda presenta los parámetros seleccionados. La @fig-cvlasso muestra el RMSE de validación cruzada de Lasso: la curva es casi plana alrededor de $\lambda_{\min}$ y crece con rapidez a partir de $\lambda_{1se}$, de modo que elegir entre ambos criterios equivale a decidir cuánta parsimonia se desea a cambio de un costo predictivo acotado.
+
+```{r}
+#| label: tbl-lambda
+#| tbl-cap: "Parámetro de penalización y número de coeficientes no nulos."
+l <- list(lam("Ridge (L2)", "lambda.min"), lam("Ridge (L2)", "lambda.1se"),
+          lam("Lasso (L1)", "lambda.min"), lam("Lasso (L1)", "lambda.1se"))
+tabla(data.frame(etiqueta[2:5], sapply(l, function(x) nd(x$lambda, 1)),
+                 sapply(l, function(x) x$n_nonzero)),
+      col.names = c("Modelo", "$\\lambda$", "Coef. no nulos"), align = "lrr", escape = FALSE)
+```
+
+```{r}
+#| label: fig-cvlasso
+#| fig-cap: "RMSE de validación cruzada de Lasso vs. $\\log_{10}\\lambda$. Línea discontinua: $\\lambda_{\\min}$; punteada: $\\lambda_{1se}$."
+#| out-width: "80%"
+fig("04_lasso_cv_curve.png")
+```
+
+La @tbl-comp compara los coeficientes entre modelos. Ridge contrae sin anular; en Lasso, `1st Flr SF` y `2nd Flr SF` quedan en cero y `Gr Liv Area` concentra el efecto de superficie. Con $\lambda_{\min}$, un aumento de una desviación estándar en `Gr Liv Area` se asocia con `r n0(comp$lasso_min[comp$term == "Gr Liv Area"])` USD más, manteniendo constantes las demás columnas.
+
+```{r}
+#| label: tbl-comp
+#| tbl-cap: "Coeficientes seleccionados en OLS, Ridge y Lasso (USD por desviación estándar)."
+vars <- c("Gr Liv Area", "1st Flr SF", "2nd Flr SF", "Overall Qual", "Year Built",
+          "Garage Cars", "Neighborhood_NridgHt", "Kitchen Qual_TA", "Kitchen Qual_Gd")
+cc <- comp[match(vars, comp$term), ]
+f <- function(x) ifelse(is.na(x), "aliado", n0(x))
+tabla(data.frame(gsub("_", "\\_", cc$term, fixed = TRUE), f(cc$ols_est), f(cc$ridge_min), f(cc$ridge_1se),
+                 f(cc$lasso_min), f(cc$lasso_1se)),
+      col.names = c("Término", "OLS", etiqueta[2:5]), align = "lrrrrr", escape = FALSE)
+```
+
+En la trayectoria de contracción (@fig-paths), `Overall Qual` y `Gr Liv Area` son las últimas variables en anularse al aumentar $\lambda$; `Neighborhood_NridgHt`, `Year Built`, `Garage Cars` y los indicadores de calidad de cocina y sótano se anulan antes.
+
+```{r}
+#| label: fig-paths
+#| fig-cap: "Trayectorias de contracción Lasso para las 10 variables de mayor coeficiente."
+#| out-width: "85%"
+fig("04_lasso_coef_paths.png")
+```
+
+## Desempeño en validación cruzada
+
+La @tbl-cv reporta la media y la desviación estándar entre los 5 pliegues. Lasso y Ridge con $\lambda_{\min}$ tienen el menor RMSE medio y quedan por debajo de OLS en `r n0(m_cv("OLS")$rmse_cv_mean - m_cv("Lasso (lambda.min)")$rmse_cv_mean)` y `r n0(m_cv("OLS")$rmse_cv_mean - m_cv("Ridge (lambda.min)")$rmse_cv_mean)` USD, respectivamente. Estas diferencias son mucho menores que la desviación estándar del RMSE entre pliegues (entre `r n0(min(cvs$rmse_cv_sd))` y `r n0(max(cvs$rmse_cv_sd))` USD), por lo que deben leerse con cautela.
+
+```{r}
+#| label: tbl-cv
+#| tbl-cap: "Validación cruzada de 5 pliegues: media (desviación estándar). MAE y RMSE en USD."
+tabla(data.frame(etiqueta,
+                 paste0(n0(cvs$mae_cv_mean), " (", n0(cvs$mae_cv_sd), ")"),
+                 paste0(n0(cvs$rmse_cv_mean), " (", n0(cvs$rmse_cv_sd), ")"),
+                 paste0(nd(cvs$r2_cv_mean), " (", nd(cvs$r2_cv_sd), ")")),
+      col.names = c("Modelo", "MAE", "RMSE", "$R^2$"), align = "lrrr", escape = FALSE)
+```
+
+## Desempeño fuera de muestra
+
+La @tbl-test resume la evaluación sobre las `r test$n_test[1]` viviendas de prueba y la diferencia $\Delta$RMSE = RMSE$_{test}$ $-$ RMSE$_{CV}$.
+
+```{r}
+#| label: tbl-test
+#| tbl-cap: "Evaluación en el conjunto de prueba. MAE, RMSE y diferencia en USD."
+tabla(data.frame(etiqueta, n0(test$mae_test), n0(test$rmse_test), nd(test$r2_test), n0(d_rmse)),
+      col.names = c("Modelo", "MAE", "RMSE", "$R^2$", "$\\Delta$RMSE"),
+      align = "lrrrr", escape = FALSE)
+```
+
+El mejor desempeño en prueba corresponde a `r mejor_txt` (RMSE `r n0(mejor$rmse_test)` USD, MAE `r n0(mejor$mae_test)` USD, $R^2$ = `r nd(mejor$r2_test)`). Su RMSE es `r n0(m_test("OLS")$rmse_test - mejor$rmse_test)` USD menor que el de OLS y apenas `r n0(m_test("Ridge (lambda.min)")$rmse_test - mejor$rmse_test)` USD menor que el de Ridge ($\lambda_{\min}$). En todos los modelos $\Delta$RMSE es negativo (entre `r n0(min(d_rmse))` y `r n0(max(d_rmse))` USD): el error en prueba fue menor que el promedio de validación cruzada. La causa de esta diferencia no se investigó.
+
+La @fig-test compara las predicciones de OLS y Lasso ($\lambda_{\min}$) con los valores reales: ambos modelos siguen la diagonal en el rango central y tienden a subestimar las viviendas de mayor valor (más de 400,000 USD).
+
+```{r}
+#| label: fig-test
+#| fig-cap: "Precio real vs. predicho en el conjunto de prueba (OLS y Lasso $\\lambda_{\\min}$)."
+#| out-width: "80%"
+fig("05_test_predicted_vs_actual.png")
+```
+
+# Discusión y criterios de decisión
+
+## Validez de la inferencia
+
+Dado que los supuestos de varianza constante y normalidad no se cumplen y que unas pocas observaciones concentran la mayor influencia, los errores estándar clásicos de OLS pueden no reflejar bien la incertidumbre, en particular en la cola alta. Declarar significativo un coeficiente debería apoyarse en errores robustos a heterocedasticidad o en remuestreo, y verificarse tras excluir las observaciones con $D_i \gg 4/n$. Los coeficientes de OLS son asociaciones condicionales dentro de la muestra, no efectos causales.
+
+## Compromiso sesgo--varianza
+
+Ante colinealidad, Ridge reduce la varianza al contraer conjuntamente los coeficientes del grupo; Lasso tiende a seleccionar un representante, lo que mejora la parsimonia pero puede volver la selección inestable entre remuestras para predictores correlacionados. La ganancia en estabilidad se obtiene a costa de la inferencia formal.
+
+## Regla de decisión propuesta
+
+1. Si el objetivo es **inferir** el efecto de un atributo, usar OLS con errores robustos y análisis de sensibilidad a observaciones influyentes, reportando el VIF junto a cada coeficiente.
+2. Si el objetivo es **predecir**, elegir por menor RMSE de validación cruzada (@tbl-cv) y confirmar en prueba (@tbl-test). Si además se busca parsimonia y la diferencia es menor que la desviación estándar entre pliegues, preferir Lasso con $\lambda_{1se}$.
+3. Si se requiere una **lista corta de factores** de precio, usar los predictores que persisten en Lasso con $\lambda_{1se}$, interpretados como candidatos y no como efectos individuales.
+
+Aplicada a estos resultados, la regla 2 señala a Lasso ($\lambda_{\min}$) como el de menor error. Si se prioriza un modelo corto, Lasso ($\lambda_{1se}$) conserva `r lam("Lasso (L1)", "lambda.1se")$n_nonzero` coeficientes frente a `r lam("Lasso (L1)", "lambda.min")$n_nonzero`, a cambio de `r n0(m_cv("Lasso (lambda.1se)")$rmse_cv_mean - m_cv("Lasso (lambda.min)")$rmse_cv_mean)` USD más de RMSE en validación cruzada y `r n0(m_test("Lasso (lambda.1se)")$rmse_test - m_test("Lasso (lambda.min)")$rmse_test)` USD más en prueba.
+
+## Limitaciones
+
+- La respuesta se modela en escala monetaria; la heterocedasticidad sugiere que una transformación logarítmica podría mejorar el ajuste en la cola alta, análisis fuera de alcance.
+- No se calcularon errores robustos, no se evaluó el efecto de excluir las observaciones influyentes y no se midió mediante remuestreo la estabilidad de los coeficientes ni de la selección de Lasso.
+- Los valores de $\lambda$ se eligen con `cv.glmnet` sobre el entrenamiento preprocesado completo, mientras que las métricas por pliegue reajustan la receta dentro de cada pliegue; además, $\lambda$ se elige con los mismos pliegues con los que se evalúa. Esto puede hacer ligeramente optimista la validación cruzada de Ridge y Lasso. La evaluación en prueba no está afectada.
+- Los resultados corresponden a una sola partición de 5 pliegues y a una semilla (2026). `R/03_ols.R` calcula además una validación cruzada propia de OLS con otra partición, cuyo RMSE medio es `r n0(mean(cv_ols$rmse))` USD, frente a `r n0(m_cv("OLS")$rmse_cv_mean)` USD en la partición común; esto muestra la sensibilidad a la partición. La comparación entre modelos usa solo la partición común.
+
+# Conclusiones
+
+- **P1.** El precio se asocia principalmente con la calidad general y la superficie habitable, que encabezan tanto las correlaciones como la trayectoria de Lasso. También aportan las superficies de sótano y primer piso, el garaje, la antigüedad, el vecindario y las calidades de cocina y sótano.
+- **P2.** La multicolinealidad infla la varianza de OLS y limita la interpretación individual: hay `r glance$n_coefs_aliased` columnas aliadas, `r sum(vif$vif >= 10)` términos con VIF $\geq 10$ y un VIF máximo de `r n0(vif$vif[1])`.
+- **P3.** La regularización contrae los coeficientes y mejora el desempeño frente a OLS con $\lambda_{\min}$, aunque por un margen moderado; con $\lambda_{1se}$ el RMSE es mayor que el de OLS. Lasso retiene `r lam("Lasso (L1)", "lambda.min")$n_nonzero` coeficientes no nulos con $\lambda_{\min}$ y `r lam("Lasso (L1)", "lambda.1se")$n_nonzero` con $\lambda_{1se}$. La estabilidad ante remuestreo no se midió.
+- **P4.** Existe un compromiso entre la inferencia formal, disponible solo en OLS y condicionada a supuestos incumplidos, y la contracción y parsimonia de Ridge y Lasso.
+- **P5.** Ante datos no vistos, el mejor desempeño corresponde a `r mejor_txt` (RMSE `r n0(mejor$rmse_test)` USD, $R^2$ = `r nd(mejor$r2_test)`), prácticamente empatado con Ridge ($\lambda_{\min}$). Las viviendas de mayor precio tienden a subestimarse, por lo que las decisiones basadas en predicciones para ese segmento requieren cautela.
+
+# Referencias {.unnumbered}
+
+[1] D. De Cock, "Ames, Iowa: Alternative to the Boston housing data as an end of semester regression project," *Journal of Statistics Education*, vol. 19, no. 3, 2011.
+
+[2] D. A. Belsley, E. Kuh y R. E. Welsch, *Regression Diagnostics*. Nueva York: Wiley, 1980.
+
+[3] A. E. Hoerl y R. W. Kennard, "Ridge regression: Biased estimation for nonorthogonal problems," *Technometrics*, vol. 12, no. 1, pp. 55--67, 1970.
+
+[4] R. Tibshirani, "Regression shrinkage and selection via the lasso," *Journal of the Royal Statistical Society B*, vol. 58, no. 1, pp. 267--288, 1996.
+
+[5] J. Friedman, T. Hastie y R. Tibshirani, "Regularization paths for generalized linear models via coordinate descent," *Journal of Statistical Software*, vol. 33, no. 1, pp. 1--22, 2010.
+
+[6] T. Hastie, R. Tibshirani y J. Friedman, *The Elements of Statistical Learning*, 2.ª ed. Nueva York: Springer, 2009.
+
+[7] R. D. Cook, "Detection of influential observation in linear regression," *Technometrics*, vol. 19, no. 1, pp. 15--18, 1977.
+
+\appendix
+
+# Reproducibilidad y organización del proyecto
+
+El código y los datos se encuentran en <https://github.com/Valeria14022001/ea_proyecto_Ames>. La semilla es 2026 y los scripts se ejecutan en orden (@tbl-scripts). Las cifras de las tablas y del texto se leen de `results/tables/` al compilar `reports/informe_final.qmd`.
+
+| Script | Función |
+|:---|:------|
+| `R/utils.R` | Constantes y funciones auxiliares compartidas |
+| `R/01_eda.R` | Estructura, `SalePrice`, `NA`, correlaciones y gráficas descriptivas |
+| `R/02_preprocessing.R` | Receta sin fuga y verificaciones de calidad |
+| `R/03_ols.R` | OLS, coeficientes, VIF, residuos y distancia de Cook |
+| `R/04_regularization.R` | Ridge y Lasso, selección de $\lambda$ y trayectorias |
+| `R/05_evaluation.R` | Validación cruzada (media y D.E.) y evaluación en prueba |
+
+: Scripts del proyecto y salidas principales. {#tbl-scripts tbl-colwidths="[35,65]"}
+
+# Distribución del trabajo
+
+El proyecto se desarrolló del 1 al 7 de diciembre de 2026 con carga equilibrada entre los dos integrantes: auditoría y EDA, preprocesamiento, OLS, regularización, evaluación, redacción del reporte y preparación de la defensa, con revisión cruzada de cada bloque.

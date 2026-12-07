@@ -1,0 +1,231 @@
+---
+title: "Precio de viviendas en Ames Housing"
+subtitle: "Regresión lineal múltiple, Ridge y Lasso"
+author:
+  - Raynoso Ortega Valeria
+  - Nava Águila David
+institute: "ESCOM -- IPN · Estadística Avanzada · Grupo 6AM1 · Profesor: Alejandro López"
+date: "2026-12-07"
+date-format: "D [de] MMMM [de] YYYY"
+lang: es
+format:
+  beamer:
+    aspectratio: 169
+    navigation: empty
+    pdf-engine: pdflatex
+    fig-pos: "H"
+    include-in-header:
+      text: |
+        \definecolor{guinda}{HTML}{6C1D45}
+        \setbeamercolor{structure}{fg=guinda}
+        \setbeamercolor{frametitle}{fg=white,bg=guinda}
+        \setbeamercolor{title}{fg=guinda}
+        \setbeamertemplate{frametitle}[default][leftskip=0.4cm]
+        \setbeamertemplate{footline}{\hfill\scriptsize\insertframenumber\hspace{0.4cm}\vspace{0.2cm}}
+        \setbeamertemplate{caption}{\insertcaption}
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r}
+#| include: false
+leer <- function(x) readr::read_csv(here::here("results", "tables", paste0(x, ".csv")),
+                                    show_col_types = FALSE)
+n0 <- function(x) formatC(x, format = "f", digits = 0, big.mark = ",")
+nd <- function(x, d = 4) formatC(x, format = "f", digits = d)
+tabla <- function(df, ...) knitr::kable(df, format = "latex", booktabs = TRUE, linesep = "", ...)
+
+sp      <- leer("01_saleprice_summary")
+cors    <- leer("01_numeric_correlations_saleprice")
+glance  <- leer("03_ols_model_summary")
+vif     <- leer("03_ols_vif")
+influ   <- leer("03_ols_influential_observations")
+lambdas <- leer("04_regularization_lambdas")
+cvs     <- leer("05_cv5_summary_metrics")
+test    <- leer("05_test_metrics")
+vif$term <- gsub("`", "", vif$term)
+
+modelos <- c("OLS", "Ridge (lambda.min)", "Ridge (lambda.1se)",
+             "Lasso (lambda.min)", "Lasso (lambda.1se)")
+etiqueta <- c("OLS", "Ridge ($\\lambda_{\\min}$)", "Ridge ($\\lambda_{1se}$)",
+              "Lasso ($\\lambda_{\\min}$)", "Lasso ($\\lambda_{1se}$)")
+cvs  <- cvs[match(modelos, cvs$model), ]
+test <- test[match(modelos, test$model), ]
+lmin <- test[test$model == "Lasso (lambda.min)", ]
+nz <- function(mod, crit) lambdas$n_nonzero[lambdas$model == mod & lambdas$criterion == crit]
+```
+
+## El problema y los datos
+
+:::: {.columns}
+::: {.column width="45%"}
+**¿Cuánto explican y predicen las características de una casa su precio de venta?**
+
+- Ames Housing: **79** variables
+- **2,197** casas para entrenar y **733** de prueba
+- `SalePrice`: mediana `r n0(sp$median_usd)` USD, asimetría `r nd(sp$skewness, 2)`
+- Modelos: **OLS, Ridge y Lasso**
+:::
+::: {.column width="55%"}
+![](../results/figures/01_saleprice_histogram.png){width=100%}
+:::
+::::
+
+::: {.notes}
+[Integrante 1 · 0:35] Queremos saber cuánto explican y predicen las características de una casa su precio. Usamos Ames Housing, con 79 variables, 2,197 casas para entrenar y 733 que apartamos como prueba. El precio tiene una cola larga hacia las casas caras. Comparamos tres modelos lineales: mínimos cuadrados, Ridge y Lasso.
+:::
+
+## Preparación sin fuga de información
+
+- **`NA` estructural** (la casa no tiene alberca, garaje, etc.): `None` o 0
+- **Faltante real** (como `Lot Frontage`): mediana o moda
+- Categorías raras agrupadas, variables indicadoras y estandarización: **215 predictores**
+- Medianas, modas y escalas se calculan **solo con entrenamiento**, y dentro de cada pliegue
+- **Validación cruzada de 5 pliegues** (semilla 2026); la prueba se reserva para el final
+
+::: {.notes}
+[Integrante 1 · 0:35] Muchos valores faltantes no son errores: significan que la casa no tiene esa característica, así que los codificamos como None o cero. Los faltantes reales se imputan con mediana o moda. Todo se calcula solo con entrenamiento para no filtrar información, y comparamos los modelos con los mismos cinco pliegues.
+:::
+
+## OLS: ajusta bien, pero no cumple los supuestos
+
+:::: {.columns}
+::: {.column width="55%"}
+![](../results/figures/03_ols_residuals_vs_fitted.png){width=100%}
+:::
+::: {.column width="45%"}
+![](../results/figures/03_ols_qq_plot.png){width=100%}
+:::
+::::
+
+- $R^2$ = `r nd(glance$r.squared)` (ajustado `r nd(glance$adj.r.squared)`) en entrenamiento
+- **Heterocedasticidad** y **colas pesadas**: los $p$-valores son solo aproximados
+- `r nrow(influ)` observaciones influyentes o extremas; Cook máximo `r nd(max(influ$.cooksd, na.rm = TRUE), 3)`
+
+::: {.notes}
+[Integrante 1 · 0:50] OLS explica cerca del 90 por ciento de la variación en entrenamiento. Pero el diagnóstico muestra que el error crece con el precio y que los residuos tienen colas mucho más pesadas que una normal. Además, unas casas muy grandes vendidas baratas influyen mucho en el ajuste. Por eso la inferencia clásica debe leerse con cautela.
+:::
+
+## Multicolinealidad
+
+:::: {.columns}
+::: {.column width="42%"}
+```{r}
+v <- vif[match(c("Garage Yr Blt", "Garage Finish_None", "Bsmt Qual_None",
+                 "2nd Flr SF", "1st Flr SF"), vif$term), ]
+tabla(data.frame(v$term, nd(v$vif, 1)), col.names = c("Término", "VIF"), align = "lr")
+```
+:::
+::: {.column width="58%"}
+- `r sum(vif$vif >= 10)` de `r nrow(vif)` términos con VIF $\geq 10$
+- `Garage Yr Blt` = 0 cuando no hay garaje: casi duplica a `Garage Finish_None`
+- Consecuencia: los coeficientes individuales son **inestables de interpretar**
+- Motiva penalizar: Ridge y Lasso
+:::
+::::
+
+::: {.notes}
+[Integrante 1 · 0:30] Además hay multicolinealidad fuerte: muchos términos superan un VIF de 10. El caso extremo es el año del garaje, que al valer cero sin garaje casi duplica otra columna. Los coeficientes individuales se vuelven difíciles de interpretar, y eso motiva penalizar.
+:::
+
+## Ridge y Lasso
+
+:::: {.columns}
+::: {.column width="38%"}
+- **Ridge ($L_2$):** contrae, no elimina (`r nz("Ridge (L2)", "lambda.min")` coeficientes)
+- **Lasso ($L_1$):** contrae y selecciona
+  - $\lambda_{\min}$: `r nz("Lasso (L1)", "lambda.min")` coeficientes
+  - $\lambda_{1se}$: `r nz("Lasso (L1)", "lambda.1se")` coeficientes
+:::
+::: {.column width="62%"}
+![](../results/figures/04_lasso_cv_curve.png){width=100%}
+:::
+::::
+
+::: {.notes}
+[Integrante 2 · 0:40] Ridge encoge los coeficientes sin eliminarlos. Lasso además selecciona. Elegimos la penalización por validación cruzada: con lambda mínima Lasso conserva 144 coeficientes y con la regla de un error estándar solo 50. En la trayectoria, calidad general y área habitable son las últimas en desaparecer.
+:::
+
+## Comparación de modelos
+
+```{r}
+tabla(data.frame(etiqueta, n0(cvs$rmse_cv_mean), n0(cvs$rmse_cv_sd),
+                 n0(test$mae_test), n0(test$rmse_test), nd(test$r2_test)),
+      col.names = c("Modelo", "RMSE CV", "D.E. CV", "MAE prueba", "RMSE prueba", "$R^2$ prueba"),
+      align = "lrrrrr", escape = FALSE)
+```
+
+- **Lasso ($\lambda_{\min}$)** tiene el menor RMSE en validación y en prueba, casi empatado con Ridge
+- Las diferencias en validación son **menores que la variación entre pliegues**
+- El error en prueba fue menor que en validación; la causa no se investigó
+
+::: {.notes}
+[Integrante 2 · 0:55] Lasso con lambda mínima tiene el menor error en validación y en prueba, aunque prácticamente empata con Ridge. Frente a OLS la mejora en prueba es de unos mil dólares de RMSE. Hay que ser prudentes: en validación las diferencias son menores que la variación entre pliegues. El error en prueba salió menor que en validación y no investigamos la causa.
+:::
+
+## Conclusiones
+
+1. Calidad general y superficie habitable son los factores más asociados al precio
+2. La multicolinealidad limita la lectura de los coeficientes de OLS
+3. Ridge y Lasso ($\lambda_{\min}$) mejoran a OLS por un margen moderado
+4. OLS permite inferencia (con reservas); la regularización, contracción y parsimonia
+5. Mejor modelo: **Lasso ($\lambda_{\min}$)**, RMSE `r n0(lmin$rmse_test)` USD, $R^2$ = `r nd(lmin$r2_test)`
+
+\medskip
+
+**Pendiente:** probar $\log(\text{SalePrice})$, errores robustos y estabilidad por remuestreo.
+
+\begin{center}\Large\textbf{¡Gracias!}\end{center}
+
+::: {.notes}
+[Integrante 2 · 0:45] En resumen: la calidad y el tamaño son lo que más se asocia con el precio; la multicolinealidad complica interpretar OLS; la regularización mejora de forma moderada; y el mejor modelo fue Lasso con un R cuadrado de 0.90 en prueba. Como trabajo pendiente quedan la transformación logarítmica, los errores robustos y la estabilidad. Gracias.
+:::
+
+## Respaldo: valores faltantes
+
+:::: {.columns}
+::: {.column width="38%"}
+- **Estructural:** la casa no tiene la característica (alberca, callejón, garaje). Se codifica `None` o 0.
+- **Faltante real:** por ejemplo `Lot Frontage`. Se imputa con mediana o moda.
+:::
+::: {.column width="62%"}
+![](../results/figures/01_top20_missing_train.png){width=100%}
+:::
+::::
+
+## Respaldo: correlaciones
+
+:::: {.columns}
+::: {.column width="38%"}
+```{r}
+top <- head(cors, 6)
+tabla(data.frame(top$variable, nd(top$corr_saleprice, 2)),
+      col.names = c("Variable", "Correlación"), align = "lr")
+```
+
+Hay casas de más de 4,000 ft$^2$ vendidas por menos de 200,000 USD.
+:::
+::: {.column width="62%"}
+![](../results/figures/01_gr_liv_area_vs_saleprice.png){width=100%}
+:::
+::::
+
+## Respaldo: trayectorias de Lasso
+
+![](../results/figures/04_lasso_coef_paths.png){width=68% fig-align="center"}
+
+`Overall Qual` y `Gr Liv Area` son las **últimas en anularse** al aumentar $\lambda$.
+
+## Respaldo: predicho contra real
+
+![](../results/figures/05_test_predicted_vs_actual.png){width=72% fig-align="center"}
+
+Buen seguimiento en el rango central; las casas de más de 400,000 USD tienden a **subestimarse**.
+
+## Respaldo: limitaciones
+
+- Precio en dólares, sin transformación
+- Sin errores robustos ni remuestreo para medir estabilidad
+- $\lambda$ elegido con los mismos pliegues de evaluación: validación algo optimista
