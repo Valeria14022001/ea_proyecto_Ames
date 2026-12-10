@@ -20,6 +20,3 @@ Antes de aprobar e integrar un PR a `main`, el compañero revisor debe verificar
 - Que no existan rutas absolutas ni modificaciones sobre `data/raw/*.csv`.
 - Que no haya fuga de información (`test.csv` y `target.csv` no se usan en preprocesamiento ni en selección de $\lambda$).
 - Que las tablas y figuras generadas se guarden correctamente en `results/`.
-
-## 3. Regla de congelamiento
-A partir del **domingo 6 de diciembre de 2026 (noche)** se congela la incorporación de nuevos métodos o experimentos; el lunes 7 de diciembre se dedica exclusivamente a verificación limpia y ensayo de defensa.

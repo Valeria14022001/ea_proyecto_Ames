@@ -1,0 +1,375 @@
+% ============================================================================
+% Informe final - Estadística Avanzada - ESCOM-IPN
+% Proyecto: Análisis y Predicción de Precios de Viviendas (Ames Housing)
+% Compilar con: pdflatex informe_final.tex (dos pasadas para índice y referencias)
+% ============================================================================
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[spanish,es-noshorthands]{babel}
+\usepackage{geometry}
+\geometry{margin=2.5cm}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!50!black,
+  urlcolor=blue!50!black,
+  citecolor=blue!50!black,
+  pdftitle={Análisis y Predicción de Precios de Viviendas (Ames Housing)},
+  pdfauthor={ESCOM-IPN}
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Estadística Avanzada --- ESCOM-IPN}
+\fancyhead[R]{\small Ames Housing}
+\fancyfoot[C]{\thepage}
+
+\captionsetup{font=small,labelfont=bf}
+
+\titleformat{\section}{\large\bfseries}{\thesection}{1em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{1em}{}
+
+% Comando auxiliar para nombres de variables con guiones bajos
+\newcommand{\var}[1]{\texttt{\detokenize{#1}}}
+
+\begin{document}
+
+% ============================================================================
+% PORTADA CON LOGOS
+% ============================================================================
+\begin{titlepage}
+\centering
+
+% Logos institucionales alineados
+\begin{minipage}{0.3\textwidth}
+    \begin{center}
+        \includegraphics[width=0.9\textwidth]{download.jpg}
+    \end{center}
+\end{minipage}
+\hfill
+\begin{minipage}{0.4\textwidth}
+    \begin{center}
+        \includegraphics[width=1\textwidth]{image.png}
+    \end{center}
+\end{minipage}
+
+\vspace{1.2cm}
+
+{\scshape\LARGE Instituto Politécnico Nacional\par}
+\vspace{0.4cm}
+{\scshape\Large Escuela Superior de Cómputo --- ESCOM\par}
+
+\vspace{1.5cm}
+
+{\Large Estadística Avanzada\par}
+
+\vspace{1.8cm}
+
+{\Huge\bfseries Análisis y Predicción de Precios de Viviendas\par}
+\vspace{0.4cm}
+{\LARGE Ames Housing\par}
+
+
+
+\vspace{1.8cm}
+
+\begin{tabular}{rl}
+\textbf{Integrantes:} & Nava Aguilar David \\[2pt]
+                      & Reynoso Ortega Valeria \\[6pt]
+\textbf{Profesor:}    & López Alejandro \\[6pt]
+\textbf{Grupo:}       & 6AM1 \\[6pt]
+\textbf{Fecha:}       & 8 de diciembre de 2026 \\[6pt]
+\textbf{Repositorio:} & \url{https://github.com/Valeria14022001/ea_proyecto_Ames} \\
+\end{tabular}
+
+\vfill
+
+{\large Ciudad de México\par}
+\end{titlepage}
+
+% ============================================================================
+% ÍNDICE
+% ============================================================================
+\tableofcontents
+\newpage
+
+% ============================================================================
+% RESUMEN EJECUTIVO
+% ============================================================================
+\section{Resumen ejecutivo}
+
+El presente proyecto analiza y predice el precio de venta (\var{SalePrice}) de viviendas en Ames, Iowa, utilizando el conjunto de datos Ames Housing. Se comparan tres enfoques de regresión: mínimos cuadrados ordinarios (OLS), regularización Ridge (\(L_2\)) y regularización Lasso (\(L_1\)), con validación cruzada de 5 particiones y evaluación final sobre un conjunto de prueba independiente de 733 observaciones.
+
+Los principales hallazgos son:
+
+\begin{itemize}[leftmargin=1.4em]
+  \item El modelo OLS explica el \(90.42\%\) de la varianza en \var{SalePrice} (\(R^2 = 0.9042\)), pero presenta multicolinealidad severa (58 predictores con \(\text{VIF} \geq 10\)) y siete términos linealmente dependientes (aliased).
+  \item Lasso con \var{lambda.min} obtiene el mejor RMSE de prueba: \(\text{RMSE} = 23{,}809.14\) USD y \(R^2 = 0.9011\), seguido muy de cerca por Ridge \var{lambda.min} (\(\text{RMSE} = 23{,}874.26\) USD, \(R^2 = 0.9006\)). La diferencia es de \(65.12\) USD (\(\approx 0.27\%\)), por lo que no debe interpretarse como superioridad predictiva concluyente.
+  \item La ventaja decisiva de Lasso es la \textbf{parsimonia}: con \var{lambda.1se} retiene solo 50 variables (frente a las 215 de Ridge) y mantiene un \(R^2\) de prueba de 0.8849. Ridge, en cambio, no lleva coeficientes exactamente a cero y conserva todas las variables.
+  \item Se recomienda Lasso \var{lambda.min} como modelo final por su equilibrio entre desempeño predictivo, parsimonia y estabilidad interpretativa, en línea con el objetivo del estudio.
+\end{itemize}
+
+% ============================================================================
+% INTRODUCCIÓN
+% ============================================================================
+\section{Introducción}
+
+\subsection{Contexto}
+La predicción de precios de vivienda es un problema clásico de regresión con aplicaciones directas en valuación inmobiliaria, planeación urbana y análisis de mercado. El conjunto Ames Housing \cite{decock2011} contiene 2{,}930 observaciones y 82 variables que describen características físicas, cualitativas y de ubicación de viviendas vendidas en Ames, Iowa, entre 2006 y 2010.
+
+\subsection{Objetivos}
+\begin{enumerate}[leftmargin=1.6em]
+  \item Realizar un análisis exploratorio de datos (EDA) sobre las características físicas, cualitativas y de ubicación de las viviendas.
+  \item Construir un modelo de regresión lineal múltiple (OLS) e interpretar sus coeficientes, supuestos de Gauss--Markov, diagnóstico de residuos y multicolinealidad (VIF).
+  \item Implementar modelos de regularización Ridge y Lasso con validación cruzada de 5 particiones para estudiar la estabilidad de los coeficientes y la selección de variables.
+  \item Evaluar y comparar la capacidad de generalización sobre un conjunto de prueba independiente mediante MAE, RMSE y \(R^2\) en la escala monetaria original (USD).
+\end{enumerate}
+
+\subsection{Reproducibilidad}
+El estudio es completamente reproducible. El repositorio público \url{https://github.com/Valeria14022001/ea_proyecto_Ames} contiene los cinco scripts de R, los datos en \texttt{data/raw/}, el entorno \texttt{renv} y las salidas en \texttt{results/}. La semilla utilizada es \texttt{2026}. Los archivos \texttt{train.csv}, \texttt{test.csv} y \texttt{target.csv} no se modifican.
+
+% ============================================================================
+% DATOS Y ANÁLISIS EXPLORATORIO
+% ============================================================================
+\section{Descripción de los datos y EDA}
+
+\subsection{Estructura y variable objetivo}
+
+El conjunto de entrenamiento (\texttt{train.csv}) cuenta con 2,197 observaciones y 82 columnas, mientras que el de prueba (\texttt{test.csv}) tiene 733 observaciones. La variable objetivo es \var{SalePrice} en dólares estadounidenses (USD). La media es de 180,921.19 USD y la mediana de 163,000.00 USD. La distribución presenta una asimetría positiva, con una cola derecha asociada a viviendas de lujo, como se observa en la Figura~\ref{fig:hist}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{01_saleprice_histogram.png}
+    \caption{Distribución de \var{SalePrice} en \texttt{train.csv}.}
+    \label{fig:hist}
+\end{figure}
+
+\subsection{Valores faltantes}
+
+Los valores faltantes se clasifican en dos tipos:
+\begin{itemize}[leftmargin=1.4em]
+  \item \textbf{Estructurales}: la vivienda no posee la característica (p.\,ej., no tiene sótano, no tiene garaje). Se imputan con \texttt{"None"} (categóricas) o \texttt{0} (numéricas).
+  \item \textbf{Faltantes reales}: el dato no se registró. Se imputan con mediana (numéricas) o moda (categóricas), estimadas únicamente sobre \texttt{train.csv}.
+\end{itemize}
+
+En la Figura~\ref{fig:na} se observa el top 20 de variables con valores faltantes, distinguiendo claramente los NA estructurales (naranja) de los faltantes reales (azul).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{01_top20_missing_train.png}
+    \caption{Top 20 variables con valores faltantes en \texttt{train.csv}.}
+    \label{fig:na}
+\end{figure}
+
+\subsection{Relación lineal con el precio}
+
+La Figura~\ref{fig:scatter} muestra la relación entre el área habitable (\var{Gr Liv Area}) y el precio de venta. Se observa una clara tendencia lineal positiva, aunque con presencia de observaciones atípicas (viviendas con áreas muy grandes pero precios no proporcionalmente altos, o viceversa).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{01_gr_liv_area_vs_saleprice.png}
+    \caption{Dispersión de \var{Gr Liv Area} vs. \var{SalePrice}.}
+    \label{fig:scatter}
+\end{figure}
+
+% ============================================================================
+% MODELO OLS
+% ============================================================================
+\section{Modelo de regresión lineal múltiple (OLS)}
+
+\subsection{Ajuste global}
+
+\begin{table}[H]
+\centering
+\caption{Resumen del modelo OLS sobre \texttt{train.csv}.}
+\begin{tabular}{lr}
+\toprule
+Estadístico & Valor \\
+\midrule
+\(R^2\) & 0.9042 \\
+\(R^2\) ajustada & 0.8942 \\
+\(\hat{\sigma}\) (residual SE) & 26{,}407.27 USD \\
+Estadístico \(F\) & 90.19 \\
+Grados de libertad del modelo & 208 \\
+Grados de libertad residuales & 1{,}988 \\
+Coeficientes aislados & 7 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+El modelo OLS explica el \(90.42\%\) de la varianza en \var{SalePrice}. El error residual estándar es de \(26{,}407\) USD, aproximadamente el \(14.6\%\) de la media del precio. 
+
+\subsection{Términos aislados}
+Siete coeficientes no pudieron estimarse por dependencia lineal exacta: \var{Total Bsmt SF}, \var{Gr Liv Area}, \var{Bldg Type\_Duplex}, \var{Bsmt Cond\_None}, \var{BsmtFin Type 1\_None}, \var{Garage Qual\_None} y \var{Garage Cond\_None}. Su presencia es una señal de redundancia en la matriz de diseño y motiva el uso de regularización.
+
+\subsection{Diagnóstico de residuos}
+Para validar los supuestos de Gauss-Markov, se analizaron los residuos. La Figura~\ref{fig:resid} muestra los residuos vs. valores ajustados, donde se aprecia un leve patrón de heterocedasticidad (mayor dispersión en precios altos). La Figura~\ref{fig:qq} muestra el gráfico Q-Q, evidenciando desviaciones en las colas (residuos más extremos de lo esperado bajo normalidad). Finalmente, la Figura~\ref{fig:cook} muestra la Distancia de Cook, identificando algunas observaciones influyentes (picos que superan el umbral de \(4/n\)).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{03_ols_residuals_vs_fitted.png}
+    \caption{Residuos vs. Valores Ajustados en OLS.}
+    \label{fig:resid}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{03_ols_qq_plot.png}
+    \caption{Gráfico Q-Q de residuos estandarizados.}
+    \label{fig:qq}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{03_ols_cooks_distance.png}
+    \caption{Distancia de Cook por observación.}
+    \label{fig:cook}
+\end{figure}
+
+% ============================================================================
+% MULTICOLINEALIDAD
+% ============================================================================
+\section{Multicolinealidad (VIF)}
+
+Se calculó el Factor de Inflación de la Varianza (VIF). De los 208 predictores estimados, \textbf{58 predictores} presentan VIF \(\geq 10\) (multicolinealidad severa) y \textbf{34 predictores} presentan \(5 \leq \text{VIF} < 10\). Las variables con mayor VIF son \var{Garage Yr Blt} (1,625.93) y \var{Garage Finish\_None} (1,619.77). Esto infla los errores estándar y limita la interpretación causal de OLS.
+
+% ============================================================================
+% REGULARIZACIÓN
+% ============================================================================
+\section{Regularización Ridge y Lasso}
+
+\subsection{Metodología}
+
+Se ajustaron Ridge y Lasso con \texttt{glmnet::cv.glmnet()}. La Figura~\ref{fig:cvlasso} muestra la curva de validación cruzada para Lasso, donde se seleccionan \(\lambda_{\min} = 323.00\) (que minimiza el RMSE) y \(\lambda_{1se} = 1891.84\) (modelo más parsimonioso). La Figura~\ref{fig:paths} muestra cómo los coeficientes se contraen hacia cero a medida que aumenta la penalización \(L_1\).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{04_lasso_cv_curve.png}
+    \caption{Curva de validación cruzada de 5 pliegues para Lasso.}
+    \label{fig:cvlasso}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{04_lasso_coef_paths.png}
+    \caption{Trayectoria de contracción de los coeficientes Lasso.}
+    \label{fig:paths}
+\end{figure}
+
+\subsection{Coeficientes nulos en Lasso}
+
+Un aspecto central del estudio es que Lasso \textbf{anula coeficientes exactamente a cero}. En \(\lambda_{1se}\), de los 215 predictores, 165 se anulan y solo 50 permanecen activos. Esto es el mecanismo de selección de variables de la penalización \(L_1\). Los coeficientes nulos indican que, condicionado al resto del modelo, esas variables no aportan señal predictiva adicional.
+
+\begin{table}[H]
+\centering
+\caption{Comparación de coeficientes: OLS vs. Lasso. Se muestran variables donde Lasso anula el coeficiente en \(\lambda_{1se}\) (marcados con 0).}
+\footnotesize
+\begin{tabular}{lrrr}
+\toprule
+Término & OLS & Lasso \(\lambda_{\min}\) & Lasso \(\lambda_{1se}\) \\
+\midrule
+\var{Gr Liv Area} & NA (aliased) & 25{,}219.14 & 23{,}151.69 \\
+\var{Overall Qual} & 11{,}954.08 & 14{,}404.25 & 20{,}284.86 \\
+\var{Kitchen Qual\_TA} & $-13{,}327.40$ & $-11{,}742.92$ & $-3{,}611.26$ \\
+\var{Bsmt Qual\_Gd} & $-10{,}117.68$ & $-7{,}269.03$ & $-1{,}180.98$ \\
+\var{Exter Qual\_TA} & $-9{,}553.90$ & $-5{,}754.54$ & $-1{,}926.07$ \\
+\var{Bsmt Qual\_TA} & $-8{,}404.37$ & $-5{,}331.09$ & \textbf{0} \\
+\var{Exter Qual\_Gd} & $-7{,}836.09$ & $-4{,}111.82$ & \textbf{0} \\
+\var{Land Contour\_Lvl} & 5{,}561.90 & 3{,}715.06 & \textbf{0} \\
+\var{Kitchen Qual\_Fa} & $-3{,}414.58$ & $-2{,}549.50$ & \textbf{0} \\
+\var{Neighborhood\_OldTown} & $-6{,}893.63$ & $-2{,}137.27$ & \textbf{0} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Variables como \var{Bsmt Qual\_TA} o \var{Exter Qual\_Gd}, que en OLS tenían coeficientes altamente significativos, son anuladas por Lasso en \(\lambda_{1se}\) porque su información está siendo capturada por otras variables correlacionadas en el modelo. Esto demuestra la capacidad de Lasso para resolver la colinealidad.
+
+% ============================================================================
+% EVALUACIÓN
+% ============================================================================
+\section{Evaluación y comparación de modelos}
+
+\subsection{Validación cruzada y Test}
+
+\begin{table}[H]
+\centering
+\caption{Métricas en el conjunto de prueba (\(n = 733\), USD).}
+\label{tab:test}
+\begin{tabular}{lrrr}
+\toprule
+Modelo & MAE & RMSE & \(R^2\) \\
+\midrule
+Lasso \(\lambda_{\min}\) & 15{,}709.56 & 23{,}809.14 & 0.9011 \\
+Ridge \(\lambda_{\min}\) & 15{,}768.40 & 23{,}874.26 & 0.9006 \\
+OLS & 16{,}587.85 & 24{,}788.90 & 0.8928 \\
+Lasso \(\lambda_{1se}\) & 17{,}039.53 & 25{,}692.68 & 0.8849 \\
+Ridge \(\lambda_{1se}\) & 16{,}523.40 & 26{,}006.30 & 0.8820 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+La Figura~\ref{fig:test} muestra la comparación visual entre los valores reales y predichos por OLS y Lasso en el conjunto de prueba. Ambas predicciones se alinean bastante bien con la diagonal perfecta, aunque Lasso logra un ajuste ligeramente mejor en los valores extremos.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{05_test_predicted_vs_actual.png}
+    \caption{Evaluación en Test (\(n=733\)): SalePrice real vs. predicho.}
+    \label{fig:test}
+\end{figure}
+
+% ============================================================================
+% DISCUSIÓN
+% ============================================================================
+\section{Observaciones}
+
+\subsection{Lasso frente a Ridge: precisión predictiva}
+La diferencia en RMSE de prueba entre Lasso \(\lambda_{\min}\) (23,809.14 USD) y Ridge \(\lambda_{\min}\) (23,874.26 USD) es de 65.12 USD (0.27\%). La variabilidad entre pliegues de validación cruzada (desviación estándar de \(\approx 4,900\) USD) es mucho mayor, por lo que no se puede afirmar que Lasso sea predictivamente superior a Ridge de forma concluyente.
+
+\subsection{Lasso frente a Ridge: parsimonia y estabilidad}
+La verdadera ventaja de Lasso radica en la \textbf{estructura del modelo}:
+\begin{itemize}[leftmargin=1.4em]
+  \item \textbf{Parsimonia}: Lasso \(\lambda_{1se}\) retiene solo 50 variables, frente a las 215 de Ridge. Es un modelo 4.3 veces más simple de auditar y comunicar.
+  \item \textbf{Estabilidad interpretativa}: al anular coeficientes redundantes, Lasso retiene las variables verdaderamente informativas, manteniendo un \(R^2\) de 0.8849 (apenas 0.016 por debajo del modelo completo).
+  \item \textbf{Despliegue}: un modelo con 50 variables es más fácil de reentrenar y aplicar en producción.
+\end{itemize}
+
+% ============================================================================
+% CONCLUSIONES
+% ============================================================================
+\section{Conclusiones}
+
+\begin{enumerate}[leftmargin=1.6em]
+  \item \textbf{OLS como referencia}: el modelo OLS explica el 90.42\% de la varianza, pero presenta multicolinealidad severa y siete términos aislados. Es útil como referencia, pero no como modelo final predictivo o causal.
+  \item \textbf{Desempeño predictivo}: Lasso \(\lambda_{\min}\) obtiene el mejor RMSE de prueba (23,809.14 USD), seguido muy de cerca por Ridge \(\lambda_{\min}\) (23,874.26 USD). La diferencia de 65 USD (0.27\%) es despreciable.
+  \item \textbf{Parsimonia}: Lasso es el modelo más parsimonioso. Con \(\lambda_{1se}\) retiene solo 50 variables y mantiene un \(R^2\) de 0.8849, demostrando que un subconjunto reducido captura la mayor parte de la señal.
+  \item \textbf{Estabilidad interpretativa}: Lasso ofrece una estructura más estable y comunicable. Al anular coeficientes, identifica las variables verdaderamente relevantes. Ridge, al conservar todas las variables, distribuye el peso entre predictores colineales.
+  \item \textbf{Coeficientes nulos}: los 165 coeficientes anulados por Lasso \(\lambda_{1se}\) son un resultado del estudio (selección de variables), no un defecto. Evidencian el trade-off entre sesgo y parsimonia.
+  \item \textbf{Recomendación}: se recomienda \textbf{Lasso \(\lambda_{\min}\)} como modelo final por su equilibrio entre desempeño, parsimonia y estabilidad. Ridge \(\lambda_{\min}\) es una alternativa válida para predicción pura. OLS no se recomienda debido a su inestabilidad frente a la colinealidad.
+\end{enumerate}
+
+% ============================================================================
+% REFERENCIAS
+% ============================================================================
+\begin{thebibliography}{9}
+\bibitem{decock2011} De Cock, D. (2011). Ames, Iowa: Alternative to the Boston Housing Data as an End of Semester Regression Project. \emph{Journal of Statistics Education}, 19(3).
+\bibitem{hoerl1970} Hoerl, A. E., \& Kennard, R. W. (1970). Ridge Regression: Biased Estimation for Nonorthogonal Problems. \emph{Technometrics}, 12(1), 55--67.
+\bibitem{tibshirani1996} Tibshirani, R. (1996). Regression Shrinkage and Selection via the Lasso. \emph{Journal of the Royal Statistical Society: Series B}, 58(1), 267--288.
+\bibitem{friedman2010} Friedman, J., Hastie, T., \& Tibshirani, R. (2010). Regularization Paths for Generalized Linear Models via Coordinate Descent. \emph{Journal of Statistical Software}, 33(1), 1--22.
+\end{thebibliography}
+
+\end{document}

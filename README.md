@@ -31,7 +31,6 @@ Los tres archivos necesarios se incluyen en `data/raw/` y deben permanecer sin m
 - **Modelado lineal y diagnóstico:** `stats` (`lm`), `broom`, `car`.
 - **Regularización:** `glmnet`.
 - **Rutas y reproducibilidad:** `here`, `renv`.
-- **Documentación y reportes:** Quarto CLI y `knitr` (para los documentos que lo requieran).
 
 Las versiones de los paquetes utilizados se registran en `renv.lock`.
 
@@ -99,27 +98,25 @@ source("R/04_regularization.R")
 source("R/05_evaluation.R")
 ```
 
-Cada script genera o actualiza sus respectivas salidas CSV y PNG dentro de `results/`.
+Cada script genera o actualiza sus respectivas salidas CSV, RDS y PNG dentro de `results/`.
 
-Se recomienda respetar el orden indicado, ya que las etapas posteriores utilizan los resultados y objetos generados en las anteriores.
+Se recomienda respetar el orden indicado, ya que las etapas posteriores utilizan las definiciones y objetos generados en las anteriores.
+
+#### Funcionamiento de cada script (`R/`)
+
+| Script | Propósito y operaciones principales | Salidas generadas en `results/` |
+|---|---|---|
+| `R/utils.R` | Módulo auxiliar compartido: define constantes (`Order`, `PID`, `SalePrice`), listas de `NA` estructurales, lectura segura de CSV, cálculo de MAE/RMSE/R² en USD y utilidades de guardado. | Invocado por los demás scripts |
+| `R/01_eda.R` | Audita dimensiones y duplicados de `train.csv` y `test.csv`, calcula estadísticos descriptivos de `SalePrice`, clasifica valores faltantes (estructurales vs. reales) y obtiene correlaciones de Pearson. | 3 tablas (`01_*.csv`/`.rds`) y 3 figuras (`01_*.png`) |
+| `R/02_preprocessing.R` | Define `build_ames_recipe()` con `recipes` ajustada **solo en entrenamiento** (`Order`/`PID` como `id`, `NA` estructurales a `"None"`/`0`, imputación mediana/moda, `step_novel()`, `step_other(<1%)`, `step_dummy()`, `step_zv()` y `step_normalize()`), generando 215 predictores sin `NA`. | `02_preprocessing_audit.csv`/`.rds` |
+| `R/03_ols.R` | Ajusta OLS (`lm()`), extrae coeficientes e IC al 95% (`broom`), identifica 7 términos linealmente dependientes (*aliased*), calcula VIF (`car::vif()`) sobre los 208 predictores de rango completo y genera diagnósticos de residuos y Distancia de Cook. | 5 tablas (`03_*.csv`/`.rds`) y 3 figuras (`03_*.png`) |
+| `R/04_regularization.R` | Ajusta Ridge ($\alpha=0$) y Lasso ($\alpha=1$) con `glmnet::cv.glmnet()`, selecciona $\lambda_{\min}$ y $\lambda_{1se}$, compara coeficientes frente a OLS, grafica curva CV y trayectorias, y evalúa en CV externa anidada de 5 pliegues. | 4 tablas (`04_*.csv`/`.rds`) y 2 figuras (`04_*.png`) |
+| `R/05_evaluation.R` | Compara OLS, Ridge y Lasso sobre los mismos 5 pliegues externos (con receta reajustada y $\lambda$ elegida por CV interna), entrena los modelos finales en `train.csv` y es el **único script que lee `target.csv`** para evaluar el conjunto de prueba ($n=733$) unido por `Order`. | 4 tablas (`05_*.csv`/`.rds`) y `05_test_predicted_vs_actual.png` |
 
 ### 5. Consultar los resultados
 
 - `results/tables/`: tablas de auditoría, estadísticas descriptivas, diagnósticos, métricas y comparaciones de modelos.
 - `results/figures/`: gráficas del análisis exploratorio, diagnóstico de OLS, regularización y evaluación de predicciones.
-
-### 6. Generar los documentos (opcional)
-
-La ejecución de los cinco scripts no requiere Quarto.
-
-Para renderizar los documentos `.qmd`, se necesita tener instalado Quarto CLI. Una vez instalado y disponible en el sistema, se pueden ejecutar los siguientes comandos desde la terminal, situada en la raíz del proyecto:
-
-```bash
-quarto render reports/informe_final.qmd
-quarto render presentation/defensa_ames.qmd
-```
-
-La generación de documentos puede requerir dependencias adicionales, como una distribución LaTeX, según el formato de salida configurado.
 
 ## Reproducibilidad
 
@@ -136,8 +133,3 @@ La biblioteca local de paquetes no se incluye en GitHub. Se reconstruye mediante
 
 Si se modifican las dependencias del proyecto, se debe actualizar `renv.lock` mediante `renv::snapshot()` y versionar los cambios correspondientes.
 
-## Resultado principal
-
-En la evaluación sobre el conjunto de prueba, Lasso con `lambda.min` obtuvo el menor RMSE, con una diferencia pequeña respecto a Ridge con `lambda.min`. Por tanto, ambos modelos presentan un desempeño predictivo muy similar y no debe interpretarse la ligera ventaja numérica de Lasso como una superioridad concluyente.
-
-La comparación de modelos considera conjuntamente MAE, RMSE y R², además de los resultados de validación cruzada.

@@ -1,0 +1,15 @@
+Buscar un dataset adecuado para trabajar y aplicar lo visto en el curso (no necesariamente todo) para demostrar lo que se aprendió. 
+
+Entrega del proyecto. Se entregará un PDF con:
+Nombre(s), Asignatura y Título de proyecto
+Objetivo(s)
+Justificación y motivación del proyecto
+Implementación en R (no es necesario colocar todo el código en el PDF).
+Metodología.
+Descripción de su funcionamiento y resultados obtenidos con ella.
+Discusión e interpretación de resultados.
+Conclusiones.
+Además, el repositorio de git público donde está alojado su código, el cual debe contener:
+Código de la implementación en R
+README.md con instrucciones de cómo instalar y utilizar el código, y con documentación de su funcionamiento.
+No se revisarán reportes que no estén en este formato. Si la implementación no corre o no puede ser probada, la calificación de esta parte del proyecto será reprobatoria (< 50).
